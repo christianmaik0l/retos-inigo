@@ -628,6 +628,9 @@ function viewParent(msg = '') {
   }
   const st = S.settings;
   main.innerHTML = `<div class="view">${bar}<h2>Configuración</h2>
+    <div class="card" style="margin:20px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <p style="margin:0"><b>Panel en vivo:</b> ve desde tu celular qué está haciendo Iñigo, reto por reto.</p>
+      <a class="btn" href="/papa" target="_blank" rel="noopener" style="text-decoration:none">Abrir panel en vivo ${icon('arrow')}</a></div>
     <form id="cfg" style="margin-top:22px">
       <div class="two"><div class="field"><label for="rp">Puntos por canje</label><input id="rp" type="number" min="50" step="50" value="${st.ratePts}"></div>
       <div class="field"><label for="rr">Robux por canje</label><input id="rr" type="number" min="1" value="${st.rateRobux}"></div></div>
