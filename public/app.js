@@ -108,7 +108,7 @@ const VOICE = {
   ronda: ['¡Terminaste la ronda! Lo hiciste increíble.'],
   perfecta: ['¡Ronda perfecta! Luna está orgullosa de ti.'],
   nivel: ['¡Subiste de nivel!'],
-  canje: ['¡Canjeaste Robux! Enséñale el vale a papá.'],
+  canje: ['¡Canjeaste Robux! Enséñale el vale a tus papás.'],
 };
 const missing = new Set();
 let current;
@@ -337,7 +337,7 @@ function setNote(html, lead) {
 function points() { return `<span class="chip" aria-label="${S.points} puntos">${icon('star')}<span id="pts">${fmt(S.points)}</span> pts</span>`; }
 function soundBtn() { return `<button class="iconbtn" data-act="sound" aria-label="${S.settings.sound ? 'Quitar sonido' : 'Poner sonido'}" aria-pressed="${S.settings.sound}">${icon(S.settings.sound ? 'vol' : 'mute')}</button>`; }
 function renderTools() {
-  $('#tools').innerHTML = `${points()}<button class="iconbtn" data-act="robux" aria-label="Mis Robux">${icon('gift')}</button>${soundBtn()}<button class="iconbtn" data-act="parent" aria-label="Zona de papá">${icon('lock')}</button>`;
+  $('#tools').innerHTML = `${points()}<button class="iconbtn" data-act="robux" aria-label="Mis Robux">${icon('gift')}</button>${soundBtn()}<button class="iconbtn" data-act="parent" aria-label="Zona de papás">${icon('lock')}</button>`;
 }
 const homeEl = $('#home'), deskEl = $('#desk');
 function show(view) {
@@ -400,7 +400,7 @@ function viewHome() {
     </div>
   </section>
   <footer class="foot"><div class="foot__in"><span>El progreso de Iñigo se guarda en este dispositivo.</span>
-    <button class="small-btn" data-act="parent">${icon('lock')} Zona de papá</button></div></footer>`;
+    <button class="small-btn" data-act="parent">${icon('lock')} Zona de papás</button></div></footer>`;
 }
 
 function progressDots() {
@@ -572,7 +572,7 @@ function viewRobux() {
   syncPagados();
   const { ratePts, rateRobux } = S.settings;
   const can = Math.floor(S.points / ratePts);
-  setNote(`Cada <b>${fmt(ratePts)} puntos</b> son <b>${rateRobux} Robux</b>. Cuando canjees, enséñale el vale a papá.`, 'Así funciona');
+  setNote(`Cada <b>${fmt(ratePts)} puntos</b> son <b>${rateRobux} Robux</b>. Cuando canjees, enséñale el vale a tus papás.`, 'Así funciona');
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
     <h2>Mis Robux</h2>
@@ -594,18 +594,18 @@ function redeem() {
   track('canje', { code, robux: rateRobux });
   sfx('coins'); say('canje'); confetti();
   viewRobux();
-  setNote(`Tu vale es <b>${code}</b>. Enséñaselo a papá para que te dé tus ${rateRobux} Robux.`, '¡Canjeado!');
+  setNote(`Tu vale es <b>${code}</b>. Enséñaselo a tus papás para que te den tus ${rateRobux} Robux.`, '¡Canjeado!');
 }
 
-/* ---------------- zona de papá ---------------- */
+/* ---------------- zona de papás ---------------- */
 let unlocked = false;
 function viewParent(msg = '') {
   show('parent');
-  setNote('Esta parte es solo para papá.', 'Zona de papá');
+  setNote('Esta parte es solo para papá y mamá.', 'Zona de papás');
   const bar = `<div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>`;
   if (!S.settings.pin || !unlocked) {
     const creating = !S.settings.pin;
-    main.innerHTML = `<div class="view">${bar}<h2>${creating ? 'Crea el PIN de papá' : 'Escribe el PIN de papá'}</h2>
+    main.innerHTML = `<div class="view">${bar}<h2>${creating ? 'Crea el PIN de papás' : 'Escribe el PIN de papás'}</h2>
       <p class="muted" style="margin:10px 0 22px">${creating ? 'Con este PIN se marcan los vales como pagados y se cambia cuántos Robux vale cada punto.' : 'Para entrar a la configuración.'}</p>
       <form id="pinForm" autocomplete="off">
         <div class="field"><label for="pin1">PIN de 4 números</label><input id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" type="password" required></div>
@@ -633,7 +633,7 @@ function viewParent(msg = '') {
     <form id="cfg" style="margin-top:22px">
       <div class="two"><div class="field"><label for="rp">Puntos por canje</label><input id="rp" type="number" min="50" step="50" value="${st.ratePts}"></div>
       <div class="field"><label for="rr">Robux por canje</label><input id="rr" type="number" min="1" value="${st.rateRobux}"></div></div>
-      <label class="toggle"><input type="checkbox" id="sv" ${st.voice ? 'checked' : ''}> Voz (grabaciones de papá en assets/voz)</label>
+      <label class="toggle"><input type="checkbox" id="sv" ${st.voice ? 'checked' : ''}> Voz de Luna y grabaciones</label>
       <label class="toggle"><input type="checkbox" id="st" ${st.tts ? 'checked' : ''}> Si falta una grabación, que hable la voz del navegador</label>
       <p class="err" id="err">${msg}</p>
       <div class="row-actions"><button class="btn" type="submit">${icon('check')} Guardar</button>
@@ -646,7 +646,7 @@ function viewParent(msg = '') {
       : '<p class="muted" style="margin-top:10px">Iñigo todavía no canjea ningún vale.</p>'}
     <h2 style="font-size:30px;margin-top:36px">Progreso</h2>
     <p class="muted" style="margin:10px 0 16px">${S.rounds} rondas jugadas · ${fmt(S.earned)} puntos ganados en total · niveles: ${Object.entries(S.levels).map(([k, v]) => `${TOPICS[k].name} ${v}`).join(', ')}.</p>
-    <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papá</button>
+    <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papás</button>
       <button class="btn ghost" type="button" data-act="reset" id="resetBtn">Borrar todo el progreso</button></div></div>`;
   $('#cfg').addEventListener('submit', e => {
     e.preventDefault();
