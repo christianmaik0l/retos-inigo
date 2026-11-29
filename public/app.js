@@ -64,6 +64,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmt = n => n.toLocaleString('es-MX');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calmVideos = () => { if (reduced) document.querySelectorAll('video[autoplay]').forEach(v => { v.pause(); v.removeAttribute('autoplay'); }); };
 
 /* ---------------- sound (synthesized, no files) ---------------- */
 let ac;
@@ -349,6 +350,7 @@ const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − 
 
 function viewHome() {
   show('home');
+  setTimeout(calmVideos);
   document.body.classList.remove('win');
   const { ratePts, rateRobux } = S.settings;
   const pct = Math.min(100, S.points / ratePts * 100), left = Math.max(0, ratePts - S.points);
@@ -368,7 +370,7 @@ function viewHome() {
         </div>
       </div>
       <div class="hero__art" data-e style="--d:150">
-        <figure class="frame" style="margin:0"><img src="assets/luna/luna-hero.jpg" alt="Luna, la perrita de Iñigo, sonriendo" width="800" height="1000"><figcaption>Luna</figcaption></figure>
+        <figure class="frame" style="margin:0"><video class="luna-vid" src="assets/luna/luna-animada.mp4" poster="assets/luna/luna-animada.jpg" autoplay muted loop playsinline preload="auto" aria-label="Luna, la perrita de Iñigo, animada" width="640" height="640"></video><figcaption>Luna</figcaption></figure>
         <p class="bubble pop" style="--d:900">¡Hola, Iñigo! ¿Listo para unos retos?</p>
         <div class="badge pop" style="--d:1100" aria-hidden="true"><b>+10</b><span>puntos</span></div>
         <div class="hero__avatar pop" style="--d:700"><img src="assets/avatar.webp" alt="El personaje de Roblox de Iñigo" width="312" height="380"></div>
@@ -459,11 +461,10 @@ function check(value) {
   if (ok) return correct();
   R.attempts++;
   const prob = $('#problem'); prob.classList.remove('shake'); void prob.offsetWidth; prob.classList.add('shake');
-  lunaImg.src = 'assets/luna/luna-2.jpg';
   avatar.classList.remove('wave'); void avatar.offsetWidth; avatar.classList.add('wave');
   sfx('oops');
   if (R.attempts < 3) {
-    $('#fb').textContent = R.attempts === 1 ? 'Todavía no. Lee la pista y vuelve a intentarlo.' : 'Ya casi. Mira la otra pista.';
+    $('#fb').innerHTML = (R.attempts === 1 ? 'Todavía no. Lee la pista y vuelve a intentarlo.' : 'Ya casi. Mira la otra pista.') + `<span class="hint-m">${p.hints[R.attempts - 1]}</span>`;
     setNote(p.hints[R.attempts - 1], pick(ENCOURAGE));
     say('intenta');
     R.input = ''; refreshAnswer();
@@ -492,7 +493,6 @@ function correct() {
 
   S.markerIdx++; setMarker(); save();
   document.body.classList.add('win');
-  lunaImg.src = 'assets/luna/luna-1.jpg';
   luna.classList.remove('jump'); void luna.offsetWidth; luna.classList.add('jump');
   avatar.classList.remove('spin'); void avatar.offsetWidth; avatar.classList.add('spin');
   const st = $('#stamp'); st.textContent = pick(PRAISE); st.classList.add('go');
@@ -552,7 +552,6 @@ function finishRound() {
   sfx('fanfare');
   say(R.firstTry === ROUND ? 'perfecta' : levelMsg ? 'nivel' : 'ronda');
   setNote(levelMsg || (ok >= 7 ? '¡Qué buena ronda! Luna está orgullosa de ti.' : 'Cada ronda te hace más fuerte. ¿Otra?'), '¡Terminaste!');
-  lunaImg.src = 'assets/luna/luna-1.jpg';
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
     <h2>¡Ronda terminada, Iñigo!</h2>
@@ -711,6 +710,7 @@ document.addEventListener('keydown', e => {
 
 renderTools();
 viewHome();
+calmVideos();
 track('abrir');
 syncPagados();
 setInterval(() => { if (document.visibilityState === 'visible') track('pulso'); }, 20000);

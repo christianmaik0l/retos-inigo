@@ -452,3 +452,14 @@ body[data-view="home"]::before{display:none}
 @media (max-width:760px){ .hero__avatar{left:-6%;width:40%} .goalcard__row{align-items:center} }
 .notebook{width:min(calc(var(--wrap) - 2 * var(--gut)),100%)}
 .stamp{left:50%;top:30%;font-size:clamp(28px,3.4vw,46px);padding:8px 20px;border-width:6px}
+
+/* Luna animada */
+.frame video{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#f4efe9}
+.polaroid video{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#f4efe9}
+
+.hint-m{display:none}
+@media (max-width:760px){
+  .hint-m{display:block;margin-top:8px;font-family:var(--font-hand);font-weight:500;color:#c8243f;font-size:18px;line-height:1.35}
+  .hint-m b{font-weight:800}
+  .note{display:none}
+}
