@@ -1,0 +1,717 @@
+/* El cuaderno de retos de Iñigo — todo corre en el navegador; el progreso se guarda en este dispositivo. */
+(() => {
+'use strict';
+
+/* ---------------- icons (Lucide, ISC) ---------------- */
+const ICONS = {
+  star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  vol:'<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+  mute:'<path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  gift:'<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
+  back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  del:'<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  again:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+};
+const icon = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------------- state ---------------- */
+const KEY = 'inigo-cuaderno-v1';
+const DEFAULT = {
+  points: 0, earned: 0, rounds: 0, markerIdx: 0,
+  levels: { suma: 1, mult: 1, div: 1, prob: 1 },
+  vales: [],
+  settings: { ratePts: 1000, rateRobux: 80, pin: null, sound: true, voice: true, tts: true },
+};
+let S;
+try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEFAULT.settings, S.settings); S.levels = Object.assign({}, DEFAULT.levels, S.levels); }
+catch { S = structuredClone(DEFAULT); }
+if (!S.settings.pin) S.settings.pin = '4827';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ---------------- panel en vivo para papá (Netlify Functions) ---------------- */
+const LIVE = /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
+function track(t, data = {}) {
+  if (!LIVE) return;
+  const body = JSON.stringify({ t, vista: document.body.dataset.view, puntos: S.points, ...data });
+  try {
+    if (t === 'pulso' && document.visibilityState !== 'visible' && navigator.sendBeacon) navigator.sendBeacon('/api/evento', new Blob([body], { type: 'application/json' }));
+    else fetch('/api/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  } catch {}
+}
+async function syncPagados() {
+  if (!LIVE || !S.vales.some(v => !v.paid)) return;
+  try {
+    const paid = await (await fetch('/api/pagados', { cache: 'no-store' })).json();
+    let changed = false;
+    for (const v of S.vales) if (!v.paid && paid.includes(v.code)) { v.paid = true; changed = true; }
+    if (changed) { save(); if (document.body.dataset.view === 'robux') viewRobux(); }
+  } catch {}
+}
+const opText = p => p.layout === 'column' || p.layout === 'inline' ? `${p.a} ${p.op} ${p.b}` : (p.story || p.ask || '').replace(/<[^>]+>/g, '');
+
+const MARKERS = ['--azul', '--verde', '--naranja', '--rosa'];
+const setMarker = () => document.documentElement.style.setProperty('--marker', `var(${MARKERS[S.markerIdx % MARKERS.length]})`);
+setMarker();
+
+const $ = s => document.querySelector(s);
+const main = $('#main'), note = $('#note'), lunaImg = $('#lunaImg'), luna = $('#luna'), avatar = $('#avatar');
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => n.toLocaleString('es-MX');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- sound (synthesized, no files) ---------------- */
+let ac;
+const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
+function tone(f, t0, dur, type = 'sine', vol = .18, slide) {
+  const c = ctx(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, c.currentTime + t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + t0 + dur);
+  g.gain.setValueAtTime(0, c.currentTime + t0);
+  g.gain.linearRampToValueAtTime(vol, c.currentTime + t0 + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + dur);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .05);
+}
+function noise(t0, dur, from, to, vol = .25) {
+  const c = ctx(), len = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.Q.value = .8;
+  f.frequency.setValueAtTime(from, c.currentTime + t0); f.frequency.exponentialRampToValueAtTime(to, c.currentTime + t0 + dur);
+  g.gain.value = vol; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + t0);
+}
+const SFX = {
+  tap: () => tone(880, 0, .05, 'triangle', .07),
+  stamp: () => { noise(0, .18, 400, 90, .5); tone(70, 0, .2, 'sine', .35, 45); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .12 + i * .075, .28, 'triangle', .16)),
+  oops: () => { tone(330, 0, .16, 'sine', .14, 290); tone(262, .14, .26, 'sine', .14, 240); },
+  flip: () => noise(0, .45, 3000, 700, .18),
+  fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, i === 5 ? .6 : .18, 'square', .07)),
+  coins: () => [1319, 1568, 2093, 1568, 2093, 2637].forEach((f, i) => tone(f, i * .07, .2, 'triangle', .1)),
+};
+const sfx = n => { if (!S.settings.sound) return; try { SFX[n](); } catch {} };
+
+/* ---------------- voice: papá's recordings, with the browser voice as fallback ---------------- */
+const VOICE = {
+  bienvenida: ['¡Hola, Iñigo! Soy Luna. ¿Listo para unos retos?'],
+  empezar: ['¡Vamos! Concéntrate, tú puedes.'],
+  correcto: ['¡Excelente!', '¡Muy bien pensado!', '¡Eso, Iñigo!', '¡Eres un crack!'],
+  intenta: ['¡Casi! Vamos a pensarlo juntos.', 'No pasa nada, inténtalo otra vez.', 'Lee la pista y prueba de nuevo.'],
+  solucion: ['Mira cómo se resuelve. La próxima te sale.'],
+  racha: ['¡Tres seguidas! Estás en racha.'],
+  ronda: ['¡Terminaste la ronda! Lo hiciste increíble.'],
+  perfecta: ['¡Ronda perfecta! Luna está orgullosa de ti.'],
+  nivel: ['¡Subiste de nivel!'],
+  canje: ['¡Canjeaste Robux! Enséñale el vale a papá.'],
+};
+const missing = new Set();
+let current;
+function say(key) {
+  if (!S.settings.voice) return;
+  const lines = VOICE[key]; const i = rnd(0, lines.length - 1);
+  const file = `assets/voz/${key}${lines.length > 1 ? '-' + (i + 1) : ''}.mp3`;
+  const tts = () => {
+    if (!S.settings.tts || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(lines[i]);
+    u.lang = 'es-MX'; u.rate = 1.02; u.pitch = 1.15;
+    const es = speechSynthesis.getVoices().filter(v => v.lang.startsWith('es'));
+    const female = /paulina|m[oó]nica|sabina|dalia|helena|laura|elvira|lupe|female|mujer|google español de estados unidos/i;
+    const v = key === 'bienvenida'
+      ? (es.find(v => v.lang === 'es-MX' && female.test(v.name)) || es.find(v => female.test(v.name)) || es.find(v => v.lang === 'es-MX') || es[0])
+      : (es.find(v => v.lang === 'es-MX') || es[0]);
+    if (key === 'bienvenida') u.pitch = 1.3;
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  };
+  if (missing.has(file)) return tts();
+  try { current?.pause(); } catch {}
+  current = new Audio(file);
+  current.addEventListener('error', () => { missing.add(file); tts(); }, { once: true });
+  current.play().catch(() => {});
+}
+
+/* ---------------- problem generators ---------------- */
+const digits = n => String(n).split('').reverse().map(Number); // [unidades, decenas, centenas]
+
+function genSuma(L) {
+  const add = Math.random() < .5;
+  let a, b, tries = 0;
+  for (;;) {
+    tries++;
+    if (L === 3) { a = rnd(120, 899); b = rnd(L === 3 && !add ? 101 : 35, add ? 999 - a : a - 11); }
+    else { a = rnd(21, 89); b = add ? rnd(11, 99 - a) : rnd(11, a - 1); }
+    if (b < 1) continue;
+    const da = digits(a), db = digits(b);
+    const carry = add ? (da[0] + (db[0] || 0) >= 10) : (da[0] < (db[0] || 0));
+    if (L === 1 && carry) { if (tries < 200) continue; }
+    if (L >= 2 && !carry) { if (tries < 200) continue; }
+    if (add && a + b > 999) continue;
+    break;
+  }
+  const da = digits(a), db = digits(b);
+  if (add) {
+    const c1 = da[0] + db[0] >= 10;
+    return {
+      topic: 'suma', layout: 'column', op: '+', a, b, answer: a + b,
+      hints: [
+        `Empieza por la derecha: suma las unidades, <b>${da[0]} + ${db[0]}</b>.${c1 ? ' Si te da 10 o más, escribe solo las unidades y <b>lleva 1</b> a la columna de las decenas.' : ''}`,
+        `Ahora las decenas: <b>${da[1]} + ${db[1] || 0}${c1 ? ' + 1 que llevabas' : ''}</b>.${a > 99 ? ' Y al final, las centenas.' : ''} Escribe cada columna debajo de su columna.`,
+      ],
+      solution: `${a} + ${b} = <b>${a + b}</b>`,
+    };
+  }
+  const borrow = da[0] < db[0];
+  return {
+    topic: 'suma', layout: 'column', op: '−', a, b, answer: a - b,
+    hints: [
+      borrow
+        ? `Mira las unidades: ¿al <b>${da[0]}</b> le puedes quitar <b>${db[0]}</b>? No alcanza. Pídele prestada <b>una decena</b> al vecino: el ${da[0]} se convierte en <b>${da[0] + 10}</b>, y al vecino le queda uno menos.`
+        : `Resta columna por columna, empezando por las unidades: <b>${da[0]} − ${db[0]}</b>.`,
+      `Otra forma de pensarlo: cuenta hacia arriba desde <b>${b}</b> hasta <b>${a}</b>. Primero llega a la siguiente decena y luego salta de 10 en 10. ¿Cuánto avanzaste?`,
+    ],
+    solution: `${a} − ${b} = <b>${a - b}</b>`,
+  };
+}
+
+function multHints(a, b) {
+  const h2 = a === 9 || b === 9
+    ? `Truco del 9: multiplica por 10 y luego quítale una vez el otro número. <b>${a === 9 ? b : a} × 10 − ${a === 9 ? b : a}</b>.`
+    : a === 5 || b === 5
+      ? `La tabla del 5 siempre termina en 0 o en 5. Es la mitad de <b>${a === 5 ? b : a} × 10</b>.`
+      : `Si ya sabes cuánto es <b>${a} × ${b - 1}</b>, solo súmale <b>${a}</b> una vez más.`;
+  const reps = Math.min(b, 5);
+  return [
+    `<b>${a} × ${b}</b> es sumar ${b} veces el ${a}: ${Array(reps).fill(a).join(' + ')}${b > 5 ? ' + …' : ''}`,
+    h2,
+  ];
+}
+function genMult(L) {
+  if (L === 3) {
+    const a = rnd(12, 49), b = rnd(2, 6), t = Math.floor(a / 10) * 10, u = a % 10;
+    return { topic: 'mult', layout: 'inline', op: '×', a, b, answer: a * b,
+      hints: [`Rompe el <b>${a}</b> en dos pedazos fáciles: <b>${t}</b> y <b>${u}</b>.`, `Calcula <b>${t} × ${b}</b> y <b>${u} × ${b}</b>, y luego suma los dos resultados.`],
+      solution: `${t} × ${b} = ${t * b}, ${u} × ${b} = ${u * b}, y ${t * b} + ${u * b} = <b>${a * b}</b>` };
+  }
+  let a = L === 1 ? pick([2, 3, 4, 5, 10]) : rnd(6, 9), b = rnd(2, 10);
+  if (Math.random() < .4) [a, b] = [b, a];
+  return { topic: 'mult', layout: 'inline', op: '×', a, b, answer: a * b, hints: multHints(a, b), solution: `${a} × ${b} = <b>${a * b}</b>` };
+}
+
+function genDiv(L) {
+  let d, q;
+  if (L === 1) { d = pick([2, 5, 10]); q = rnd(2, 10); }
+  else if (L === 2) { d = rnd(3, 9); q = rnd(2, 10); }
+  else { d = rnd(2, 5); q = rnd(11, 25); }
+  const n = d * q;
+  const h2 = L === 3
+    ? `Separa el <b>${n}</b> en dos partes fáciles de repartir: <b>${d * 10}</b> y <b>${n - d * 10}</b>. Divide cada una entre ${d} y suma lo que te salió.`
+    : `Cuenta de ${d} en ${d} hasta llegar a ${n}: ${d}, ${d * 2}, ${d * 3}… ¿Cuántos saltos diste?`;
+  return { topic: 'div', layout: 'inline', op: '÷', a: n, b: d, answer: q,
+    hints: [`¿Qué número multiplicado por <b>${d}</b> da <b>${n}</b>? Búscalo en la tabla del ${d}.`, h2],
+    solution: `${d} × ${q} = ${n}, entonces ${n} ÷ ${d} = <b>${q}</b>` };
+}
+
+const ITEMS = [['un helado', 18], ['unas papitas', 15], ['un jugo', 14], ['una paleta', 9], ['un cuaderno', 32], ['una pelota para Luna', 27], ['croquetas para Luna', 45], ['unas estampas', 12]];
+function genDinero(L) {
+  if (L === 1) {
+    const [it] = pick(ITEMS), have = pick([20, 50]), price = rnd(5, have - 3);
+    return { story: `Iñigo tiene <b>$${have}</b> y compra ${it} de <b>$${price}</b>. ¿Cuánto cambio le dan?`, answer: have - price,
+      hints: ['El cambio es lo que tienes <b>menos</b> lo que cuesta. Es una resta.', `Cuenta hacia arriba desde $${price} hasta $${have}, como hacen en la tienda.`],
+      solution: `$${have} − $${price} = <b>$${have - price}</b>` };
+  }
+  if (L === 2) {
+    const [i1, p1] = pick(ITEMS); let [i2, p2] = pick(ITEMS); if (i2 === i1) [i2, p2] = ITEMS[(ITEMS.findIndex(x => x[0] === i1) + 1) % ITEMS.length];
+    const have = p1 + p2 > 50 ? 100 : pick([50, 100]);
+    return { story: `Iñigo tiene <b>$${have}</b>. Compra ${i1} de <b>$${p1}</b> y ${i2} de <b>$${p2}</b>. ¿Cuánto le sobra?`, answer: have - p1 - p2,
+      hints: ['Primero junta lo que cuestan las dos cosas: eso es lo que gasta.', `Ahora quita lo que gastó a los $${have} que tenía.`],
+      solution: `$${p1} + $${p2} = $${p1 + p2}, y $${have} − $${p1 + p2} = <b>$${have - p1 - p2}</b>` };
+  }
+  const price = rnd(6, 18), n = rnd(3, 5), have = pick([100, 200].filter(h => h > price * n));
+  return { story: `Una paleta cuesta <b>$${price}</b>. Iñigo compra <b>${n}</b> paletas y paga con <b>$${have}</b>. ¿Cuánto cambio le dan?`, answer: have - price * n,
+    hints: [`Primero, ¿cuánto cuestan ${n} paletas? Se repite $${price} ${n} veces: es una multiplicación.`, `Con el total, haz la resta: $${have} menos lo que gastó.`],
+    solution: `${n} × $${price} = $${price * n}, y $${have} − $${price * n} = <b>$${have - price * n}</b>` };
+}
+function genHistoria(L) {
+  const k = pick(['mult', 'div', 'add']);
+  const big = L >= 2;
+  if (k === 'mult') {
+    const p = rnd(2, big ? 9 : 5), c = rnd(2, big ? 9 : 5);
+    return { story: `Luna tiene <b>${p}</b> platos con <b>${c}</b> croquetas cada uno. ¿Cuántas croquetas hay en total?`, answer: p * c,
+      hints: ['¿Las cosas se juntan, se quitan, se repiten o se reparten? Eso te dice qué operación usar.', `Aquí se repiten ${c} croquetas en ${p} platos: es <b>${p} × ${c}</b>.`],
+      solution: `${p} × ${c} = <b>${p * c}</b> croquetas` };
+  }
+  if (k === 'div') {
+    const g = rnd(2, big ? 8 : 5), e = rnd(2, big ? 9 : 5);
+    return { story: `Iñigo tiene <b>${g * e}</b> estampas y las pega en <b>${g}</b> páginas, las mismas en cada una. ¿Cuántas van en cada página?`, answer: e,
+      hints: ['¿Las cosas se juntan, se quitan, se repiten o se reparten? Eso te dice qué operación usar.', `Se reparten ${g * e} estampas en ${g} páginas: es <b>${g * e} ÷ ${g}</b>. Piensa: ¿qué número por ${g} da ${g * e}?`],
+      solution: `${g * e} ÷ ${g} = <b>${e}</b> estampas` };
+  }
+  const a = rnd(big ? 120 : 25, big ? 480 : 60), b = rnd(big ? 45 : 12, big ? 350 : 35);
+  return { story: `En su juego de Roblox, Iñigo tenía <b>${a}</b> monedas y ganó <b>${b}</b> más. ¿Cuántas tiene ahora?`, answer: a + b,
+    hints: ['¿Las cosas se juntan, se quitan, se repiten o se reparten? Eso te dice qué operación usar.', `Las monedas se juntan: es <b>${a} + ${b}</b>. Escríbela en columna y empieza por las unidades.`],
+    solution: `${a} + ${b} = <b>${a + b}</b> monedas` };
+}
+function clockSVG(h, m) {
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  let ticks = '';
+  for (let i = 1; i <= 12; i++) { const a = i * 30 * Math.PI / 180; ticks += `<text x="${100 + 70 * Math.sin(a)}" y="${100 - 70 * Math.cos(a) + 9}" text-anchor="middle" font-family="Shantell, sans-serif" font-weight="700" font-size="24" fill="#1f2b38">${i}</text>`; }
+  for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 88 : 84; ticks += `<line x1="${100 + r1 * Math.sin(a)}" y1="${100 - r1 * Math.cos(a)}" x2="${100 + 92 * Math.sin(a)}" y2="${100 - 92 * Math.cos(a)}" stroke="#1f2b38" stroke-width="${i % 5 ? 1.5 : 3}"/>`; }
+  return `<svg class="figure" viewBox="0 0 200 200" role="img" aria-label="Un reloj de manecillas"><circle cx="100" cy="100" r="96" fill="#fff" stroke="var(--marker)" stroke-width="6"/>${ticks}
+  <line x1="100" y1="100" x2="100" y2="52" stroke="#1f2b38" stroke-width="8" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>
+  <line x1="100" y1="100" x2="100" y2="22" stroke="var(--marker)" stroke-width="5" stroke-linecap="round" transform="rotate(${ma} 100 100)"/>
+  <circle cx="100" cy="100" r="7" fill="#1f2b38"/></svg>`;
+}
+const hm = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
+function genReloj(L) {
+  const h = rnd(1, 12), m = L === 1 ? pick([0, 30]) : L === 2 ? pick([0, 15, 30, 45]) : rnd(0, 11) * 5;
+  const right = hm(h, m), opts = new Set([right]);
+  const cand = [hm(m === 0 ? 12 : Math.max(1, Math.round(m / 5)), (h % 12) * 5), hm(h % 12 + 1, m), hm(h === 1 ? 12 : h - 1, m), hm(h, (m + 15) % 60), hm(h, (m + 30) % 60), hm(h % 12 + 1, (m + 5) % 60)];
+  for (const c of shuffle(cand)) { if (opts.size >= 4) break; opts.add(c); }
+  return { layout: 'figure', figure: clockSVG(h, m), ask: '¿Qué hora marca el reloj?', choices: shuffle([...opts]), answer: right,
+    hints: ['La manecilla <b>corta y gruesa</b> marca la hora. La <b>larga</b> marca los minutos.', 'Cada número por el que pasa la manecilla larga vale <b>5 minutos</b>: en el 3 son 15, en el 6 son 30, en el 9 son 45. Si la corta está entre dos números, la hora es el número más chico.'],
+    solution: `La corta está en el ${h} y la larga marca ${m} minutos: son las <b>${right}</b>` };
+}
+function fracSVG(n, d) {
+  if (d <= 6 && Math.random() < .6) {
+    let s = '';
+    for (let i = 0; i < d; i++) {
+      const a0 = (i / d) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / d) * 2 * Math.PI - Math.PI / 2;
+      const x0 = 100 + 88 * Math.cos(a0), y0 = 100 + 88 * Math.sin(a0), x1 = 100 + 88 * Math.cos(a1), y1 = 100 + 88 * Math.sin(a1);
+      s += `<path d="M100 100 L${x0} ${y0} A88 88 0 ${1 / d > .5 ? 1 : 0} 1 ${x1} ${y1} Z" fill="${i < n ? 'var(--marker)' : '#fff'}" stroke="#1f2b38" stroke-width="3" stroke-linejoin="round"/>`;
+    }
+    return `<svg class="figure" viewBox="0 0 200 200" role="img" aria-label="Un círculo dividido en partes">${s}</svg>`;
+  }
+  let s = ''; const w = 280 / d;
+  for (let i = 0; i < d; i++) s += `<rect x="${10 + i * w}" y="30" width="${w}" height="80" fill="${i < n ? 'var(--marker)' : '#fff'}" stroke="#1f2b38" stroke-width="3"/>`;
+  return `<svg class="figure" style="width:min(340px,80vw)" viewBox="0 0 300 140" role="img" aria-label="Una barra dividida en partes">${s}</svg>`;
+}
+function genFraccion(L) {
+  const d = L === 1 ? pick([2, 3, 4]) : L === 2 ? pick([3, 4, 5, 6, 8]) : pick([5, 6, 8, 10]);
+  const n = rnd(1, d - 1), right = `${n}/${d}`;
+  const opts = new Set([right]);
+  for (const c of shuffle([`${d - n}/${d}`, `${n}/${d + 1}`, `${d}/${n}`, `${n + 1}/${d}`, `${Math.max(1, n - 1)}/${d}`])) { if (opts.size >= 4) break; opts.add(c); }
+  return { layout: 'figure', figure: fracSVG(n, d), ask: '¿Qué fracción está pintada?', choices: shuffle([...opts]), answer: right,
+    hints: ['Abajo va en cuántas partes <b>iguales</b> está dividida la figura. Arriba, cuántas partes están <b>pintadas</b>.', 'Cuenta despacio con el dedo: primero todas las partes, luego solo las de color.'],
+    solution: `Hay ${d} partes y ${n} pintada${n > 1 ? 's' : ''}: <b>${right}</b>` };
+}
+function genProb(L) {
+  const p = pick([genDinero, genHistoria, genReloj, genFraccion])(L);
+  p.topic = 'prob'; p.layout ||= 'story';
+  return p;
+}
+const TOPICS = {
+  suma: { name: 'Sumas y restas', sub: 'Con y sin llevar, en columna', sym: '+', c: 'var(--azul)', gen: genSuma },
+  mult: { name: 'Tablas de multiplicar', sub: 'Del 2 al 10, y luego más grandes', sym: '×', c: 'var(--verde)', gen: genMult },
+  div: { name: 'División', sub: 'Repartos exactos', sym: '÷', c: 'var(--naranja)', gen: genDiv },
+  prob: { name: 'Problemas', sub: 'Dinero, reloj, fracciones y Luna', sym: '?', c: 'var(--rosa)', gen: genProb },
+  mix: { name: 'Reto sorpresa', sub: 'Un poco de todo', sym: '+×', c: 'var(--ink)', gen: null },
+};
+
+/* ---------------- round ---------------- */
+const ROUND = 10;
+let R = null; // current round
+function newRound(topic) {
+  track('ronda', { tema: TOPICS[topic].name, nivel: topic === 'mix' ? null : S.levels[topic] });
+  R = { topic, i: 0, results: [], earned: 0, streak: 0, firstTry: 0, p: null, input: '', attempts: 0, locked: false };
+  nextProblem();
+}
+function nextProblem() {
+  const t = R.topic === 'mix' ? pick(['suma', 'mult', 'div', 'prob']) : R.topic;
+  R.p = TOPICS[t].gen(S.levels[t]); R.p.topic = t;
+  R.input = ''; R.attempts = 0; R.locked = false;
+}
+
+/* ---------------- views ---------------- */
+function setNote(html, lead) {
+  note.classList.remove('pop'); void note.offsetWidth;
+  note.innerHTML = html ? `${lead ? `<span class="lead">${lead}</span>` : ''}${html}` : '';
+  if (html) note.classList.add('pop');
+}
+function points() { return `<span class="chip" aria-label="${S.points} puntos">${icon('star')}<span id="pts">${fmt(S.points)}</span> pts</span>`; }
+function soundBtn() { return `<button class="iconbtn" data-act="sound" aria-label="${S.settings.sound ? 'Quitar sonido' : 'Poner sonido'}" aria-pressed="${S.settings.sound}">${icon(S.settings.sound ? 'vol' : 'mute')}</button>`; }
+function renderTools() {
+  $('#tools').innerHTML = `${points()}<button class="iconbtn" data-act="robux" aria-label="Mis Robux">${icon('gift')}</button>${soundBtn()}<button class="iconbtn" data-act="parent" aria-label="Zona de papá">${icon('lock')}</button>`;
+}
+const homeEl = $('#home'), deskEl = $('#desk');
+function show(view) {
+  document.body.dataset.view = view;
+  const home = view === 'home';
+  homeEl.hidden = !home; deskEl.hidden = home;
+  window.scrollTo({ top: 0 });
+}
+const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', mix: '+ − × ÷' };
+
+function viewHome() {
+  show('home');
+  document.body.classList.remove('win');
+  const { ratePts, rateRobux } = S.settings;
+  const pct = Math.min(100, S.points / ratePts * 100), left = Math.max(0, ratePts - S.points);
+  homeEl.innerHTML = `
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__in">
+      <div>
+        <h1 id="hero-title"><span class="ln" data-e style="--d:0">Los retos</span><span class="ln" data-e style="--d:120">de <span class="hl">Iñigo</span></span></h1>
+        <p class="hero__lead" data-e style="--d:280">Matemáticas de 3° con Luna. Cada reto que resuelves suma puntos, y cada ${fmt(ratePts)} puntos son ${rateRobux} Robux.</p>
+        <div class="hero__cta" data-e style="--d:400">
+          <button class="btn light" data-act="topics">Elegir un reto ${icon('arrow')}</button>
+          <button class="btn line" data-act="start" data-topic="mix">Reto sorpresa</button>
+        </div>
+        <div class="goalcard" data-e style="--d:520">
+          <div class="goalcard__row"><b>${fmt(S.points)} pts</b><small>${left ? `Te faltan ${fmt(left)} para ${rateRobux} Robux` : `¡Ya puedes canjear ${rateRobux} Robux!`}</small></div>
+          <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance hacia los Robux"><span style="width:calc(${pct}% - 6px)"></span></div>
+        </div>
+      </div>
+      <div class="hero__art" data-e style="--d:150">
+        <figure class="frame" style="margin:0"><img src="assets/luna/luna-hero.jpg" alt="Luna, la perrita de Iñigo, sonriendo" width="800" height="1000"><figcaption>Luna</figcaption></figure>
+        <p class="bubble pop" style="--d:900">¡Hola, Iñigo! ¿Listo para unos retos?</p>
+        <div class="badge pop" style="--d:1100" aria-hidden="true"><b>+10</b><span>puntos</span></div>
+        <div class="hero__avatar pop" style="--d:700"><img src="assets/avatar.webp" alt="El personaje de Roblox de Iñigo" width="312" height="380"></div>
+      </div>
+    </div>
+    <div class="hero__facts" data-e style="--d:640"><ul>
+      <li>${icon('check')} 10 retos por ronda</li>
+      <li>${icon('bulb')} Pistas cuando te equivocas</li>
+      <li>${icon('gift')} ${fmt(ratePts)} puntos = ${rateRobux} Robux</li>
+    </ul></div>
+  </section>
+
+  <section class="section paper" id="temas" aria-labelledby="temas-title">
+    <div class="section__in">
+      <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
+        <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
+      <ul class="tgrid">${Object.entries(TOPICS).map(([k, t]) => `<li class="${k === 'mix' ? 'wide' : ''}">
+        <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
+          <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
+          <span class="tcard__body">
+            <span class="tcard__t">${t.name}</span>
+            <span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">${t.sub}</span>
+            ${k !== 'mix' ? `<span class="tcard__lv">Nivel ${S.levels[k]} de 3 <span class="level">${[1, 2, 3].map(n => `<i class="${n <= S.levels[k] ? 'on' : ''}"></i>`).join('')}</span></span>` : `<span class="tcard__lv">Sumas, tablas, división y problemas mezclados</span>`}
+          </span>
+        </button></li>`).join('')}</ul>
+    </div>
+  </section>
+  <footer class="foot"><div class="foot__in"><span>El progreso de Iñigo se guarda en este dispositivo.</span>
+    <button class="small-btn" data-act="parent">${icon('lock')} Zona de papá</button></div></footer>`;
+}
+
+function progressDots() {
+  return `<div class="progress" aria-label="Hoja ${R.i + 1} de ${ROUND}">${Array.from({ length: ROUND }, (_, i) => `<i class="${R.results[i] || (i === R.i ? 'now' : '')}"></i>`).join('')}</div>`;
+}
+function answerCell(cls = '') {
+  const v = R.input;
+  return `<span class="answer ${cls} ${v ? '' : 'empty'} ${R.locked ? '' : 'caret'}" id="ans" aria-live="polite">${v || '0'}</span>`;
+}
+function problemHTML() {
+  const p = R.p;
+  if (p.layout === 'column') {
+    const w = String(Math.max(p.a, p.b, p.answer)).length;
+    return `<p class="ask">Resuelve en columna</p>
+      <div class="column" role="math" aria-label="${p.a} ${p.op === '+' ? 'más' : 'menos'} ${p.b}">
+        <div class="row">${String(p.a).padStart(w, ' ').replace(/ /g, '&nbsp;')}</div>
+        <div class="row"><span class="op">${p.op}</span>${p.b}</div>
+        <div class="rule"></div>
+        <div class="row">${answerCell('res')}</div></div>`;
+  }
+  if (p.layout === 'inline') return `<p class="ask">¿Cuánto es?</p><div class="expr" role="math"><span>${p.a}</span><span class="op">${p.op}</span><span>${p.b}</span><span class="op">=</span>${answerCell()}</div>`;
+  if (p.layout === 'story') return `<p class="story">${p.story}</p><div class="expr" style="font-size:clamp(48px,6vw,80px)">${/\$/.test(p.story) ? '<span class="op">$</span>' : ''}${answerCell()}</div>`;
+  return `<p class="ask">${p.ask}</p>${p.figure}`;
+}
+function viewPlay() {
+  show('play');
+  const p = R.p;
+  const choice = p.layout === 'figure';
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button><span class="grow"></span>${progressDots()}</div>
+    <div class="board">
+      <div class="problem" id="problem">${problemHTML()}<div class="stamp" id="stamp"></div><p class="feedback" id="fb" aria-live="assertive"></p></div>
+      ${choice
+        ? `<div class="choices" role="group" aria-label="Opciones">${p.choices.map((c, i) => `<button class="choice" data-act="choose" data-v="${c}" aria-keyshortcuts="${i + 1}">${c}</button>`).join('')}</div>`
+        : `<div class="pad" role="group" aria-label="Teclado de números">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map(n => `<button class="key" data-act="key" data-k="${n}">${n}</button>`).join('')}
+            <button class="key del" data-act="key" data-k="del" aria-label="Borrar">${icon('del')}</button><button class="key" data-act="key" data-k="0">0</button>
+            <button class="key" data-act="key" data-k="clr" aria-label="Borrar todo" style="font-size:20px;font-family:var(--font-ui)">C</button>
+            <button class="key go" data-act="check" id="go" disabled>${icon('check')} Comprobar</button></div>`}
+    </div></div>`;
+  if (R.i === 0 && R.attempts === 0) setNote('Lee el reto con calma. Si te equivocas, aquí te escribo cómo pensarlo.', '¡A concentrarse!');
+  else setNote('');
+}
+function refreshAnswer() {
+  const a = $('#ans'); if (!a) return;
+  a.textContent = R.input || '0';
+  a.classList.toggle('empty', !R.input);
+  const go = $('#go'); if (go) go.disabled = !R.input || R.locked;
+}
+
+/* ---------------- answering ---------------- */
+const ENCOURAGE = ['¡Casi!', 'Respira, tú puedes.', 'Los errores también enseñan.', 'Luna cree en ti.', '¡Vas muy bien, sigue!'];
+const PRAISE = ['¡Excelente!', '¡Bien pensado!', '¡Eso, Iñigo!', '¡Crack!', '¡Lo lograste!', '¡Perfecto!'];
+function check(value) {
+  if (R.locked) return;
+  const p = R.p;
+  const ok = String(value) === String(p.answer);
+  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), dio: String(value), correcta: String(p.answer), ok, intento: R.attempts + 1 });
+  if (ok) return correct();
+  R.attempts++;
+  const prob = $('#problem'); prob.classList.remove('shake'); void prob.offsetWidth; prob.classList.add('shake');
+  lunaImg.src = 'assets/luna/luna-2.jpg';
+  avatar.classList.remove('wave'); void avatar.offsetWidth; avatar.classList.add('wave');
+  sfx('oops');
+  if (R.attempts < 3) {
+    $('#fb').textContent = R.attempts === 1 ? 'Todavía no. Lee la pista y vuelve a intentarlo.' : 'Ya casi. Mira la otra pista.';
+    setNote(p.hints[R.attempts - 1], pick(ENCOURAGE));
+    say('intenta');
+    R.input = ''; refreshAnswer();
+  } else {
+    R.locked = true;
+    track('solucion', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), correcta: String(p.answer) });
+    $('#fb').textContent = '';
+    setNote(`${p.solution}<br><br>La próxima te sale. ¡Sigue!`, 'Mira cómo se resuelve:');
+    say('solucion');
+    R.results[R.i] = 'miss'; R.streak = 0;
+    if (p.layout === 'figure') document.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.dataset.v === p.answer) b.classList.add('picked'); });
+    else { R.input = String(p.answer); refreshAnswer(); $('#go').disabled = true; }
+    $('#fb').innerHTML = `<button class="btn" data-act="next" style="margin-top:8px">Siguiente hoja</button>`;
+    $('#fb [data-act=next]').focus();
+  }
+}
+function correct() {
+  R.locked = true;
+  const gained = [10, 6, 3][R.attempts];
+  R.streak++; R.results[R.i] = R.attempts === 0 ? 'ok' : 'meh';
+  if (R.attempts === 0) R.firstTry++;
+  let bonus = 0;
+  if (R.streak > 0 && R.streak % 3 === 0) bonus = 5;
+  addPoints(gained + bonus);
+  R.earned += gained + bonus;
+
+  S.markerIdx++; setMarker(); save();
+  document.body.classList.add('win');
+  lunaImg.src = 'assets/luna/luna-1.jpg';
+  luna.classList.remove('jump'); void luna.offsetWidth; luna.classList.add('jump');
+  avatar.classList.remove('spin'); void avatar.offsetWidth; avatar.classList.add('spin');
+  const st = $('#stamp'); st.textContent = pick(PRAISE); st.classList.add('go');
+  $('#fb').textContent = `+${gained} puntos${bonus ? ` y +${bonus} por racha` : ''}`;
+  setNote(bonus ? `¡${R.streak} seguidas! Te ganaste <b>+${bonus}</b> extra.` : R.attempts ? 'Pensaste con la pista y lo resolviste. ¡Así se aprende!' : '');
+  sfx('stamp'); setTimeout(() => sfx('win'), 140);
+  say(bonus ? 'racha' : 'correcto');
+  confetti();
+  setTimeout(advance, reduced ? 900 : 1500);
+}
+function addPoints(n) { S.points += n; S.earned += n; save(); const el = $('#pts'); if (el) el.textContent = fmt(S.points); }
+
+function advance() {
+  document.body.classList.remove('win');
+  R.i++;
+  const done = R.i >= ROUND;
+  turnPage(() => { if (done) finishRound(); else { nextProblem(); viewPlay(); } });
+}
+function turnPage(render) {
+  const sheet = $('#sheet');
+  if (reduced) { render(); return; }
+  const leaf = sheet.cloneNode(true);
+  leaf.removeAttribute('id'); leaf.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  leaf.classList.add('leaf'); leaf.setAttribute('aria-hidden', 'true'); leaf.insertAdjacentHTML('beforeend', '<div class="shade"></div>');
+  $('#notebook').appendChild(leaf);
+  render();
+  sfx('flip');
+  requestAnimationFrame(() => leaf.classList.add('turn'));
+  leaf.addEventListener('animationend', e => { if (e.target === leaf) leaf.remove(); });
+  setTimeout(() => leaf.remove(), 1400);
+}
+function confetti() {
+  if (reduced) return;
+  const b = $('#burst'), cols = ['var(--azul)', 'var(--verde)', 'var(--naranja)', 'var(--rosa)', 'var(--amarillo)'];
+  const r = $('#problem').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let h = '';
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 320;
+    h += `<i style="left:${cx}px;top:${cy}px;background:${pick(cols)};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 220}px;--rot:${rnd(-540, 540)}deg;--t:${rnd(800, 1400)}ms;border-radius:${Math.random() < .5 ? '50%' : '3px'}"></i>`;
+  }
+  b.innerHTML = h; setTimeout(() => { b.innerHTML = ''; }, 1500);
+}
+
+function finishRound() {
+  const ok = R.results.filter(x => x === 'ok' || x === 'meh').length;
+  let bonus = 10; if (R.firstTry === ROUND) bonus += 20;
+  addPoints(bonus); R.earned += bonus;
+  S.rounds++;
+  track('fin', { tema: TOPICS[R.topic].name, aciertos: ok, primera: R.firstTry, ganados: R.earned + 0 });
+  let levelMsg = '';
+  const lv = t => {
+    if (R.firstTry >= 8 && S.levels[t] < 3) { S.levels[t]++; levelMsg = `¡Subiste al nivel ${S.levels[t]} de ${TOPICS[t].name}!`; }
+    else if (ok <= 4 && S.levels[t] > 1) { S.levels[t]--; }
+  };
+  if (R.topic !== 'mix') lv(R.topic);
+  save();
+  sfx('fanfare');
+  say(R.firstTry === ROUND ? 'perfecta' : levelMsg ? 'nivel' : 'ronda');
+  setNote(levelMsg || (ok >= 7 ? '¡Qué buena ronda! Luna está orgullosa de ti.' : 'Cada ronda te hace más fuerte. ¿Otra?'), '¡Terminaste!');
+  lunaImg.src = 'assets/luna/luna-1.jpg';
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>¡Ronda terminada, Iñigo!</h2>
+    <div class="stats">
+      <div class="stat"><b>${ok}/${ROUND}</b><span>retos resueltos</span></div>
+      <div class="stat"><b>${R.firstTry}</b><span>a la primera</span></div>
+      <div class="stat"><b>+${R.earned}</b><span>puntos ganados</span></div>
+    </div>
+    <p class="muted" style="margin-bottom:24px">Incluye ${bonus} puntos por terminar la ronda${R.firstTry === ROUND ? ', con premio de ronda perfecta' : ''}.</p>
+    <div class="row-actions"><button class="btn" data-act="start" data-topic="${R.topic}">${icon('again')} Otra ronda</button>
+      <button class="btn ghost" data-act="robux">${icon('gift')} Ver mis Robux</button></div></div>`;
+  R = null;
+}
+
+/* ---------------- Robux ---------------- */
+function viewRobux() {
+  show('robux');
+  syncPagados();
+  const { ratePts, rateRobux } = S.settings;
+  const can = Math.floor(S.points / ratePts);
+  setNote(`Cada <b>${fmt(ratePts)} puntos</b> son <b>${rateRobux} Robux</b>. Cuando canjees, enséñale el vale a papá.`, 'Así funciona');
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>Mis Robux</h2>
+    <div class="big-robux"><b>${fmt(can * rateRobux)}</b><span class="hand" style="font-size:26px;font-weight:700">Robux listos para canjear</span></div>
+    <p class="muted" style="margin-bottom:22px">${can ? `Tienes ${fmt(S.points)} puntos.` : `Te faltan ${fmt(ratePts - S.points)} puntos para tu siguiente canje.`}</p>
+    <button class="btn" data-act="redeem" ${can ? '' : 'disabled'}>${icon('gift')} Canjear ${rateRobux} Robux</button>
+    ${S.vales.length ? `<h2 style="font-size:30px;margin-top:36px">Mis vales</h2><ul class="vales">${S.vales.slice().reverse().map(v => `<li class="vale">
+      <span class="code">${v.code}</span><span class="tag ${v.paid ? 'paid' : ''}">${v.paid ? 'Pagado' : 'Pendiente'}</span>
+      <span class="when">${v.robux} Robux · ${new Date(v.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</span></li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+function redeem() {
+  const { ratePts, rateRobux } = S.settings;
+  if (S.points < ratePts) return;
+  S.points -= ratePts;
+  const code = `LUNA-${rnd(1000, 9999)}`;
+  S.vales.push({ code, date: Date.now(), pts: ratePts, robux: rateRobux, paid: false });
+  S.markerIdx++; setMarker(); save();
+  track('canje', { code, robux: rateRobux });
+  sfx('coins'); say('canje'); confetti();
+  viewRobux();
+  setNote(`Tu vale es <b>${code}</b>. Enséñaselo a papá para que te dé tus ${rateRobux} Robux.`, '¡Canjeado!');
+}
+
+/* ---------------- zona de papá ---------------- */
+let unlocked = false;
+function viewParent(msg = '') {
+  show('parent');
+  setNote('Esta parte es solo para papá.', 'Zona de papá');
+  const bar = `<div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>`;
+  if (!S.settings.pin || !unlocked) {
+    const creating = !S.settings.pin;
+    main.innerHTML = `<div class="view">${bar}<h2>${creating ? 'Crea el PIN de papá' : 'Escribe el PIN de papá'}</h2>
+      <p class="muted" style="margin:10px 0 22px">${creating ? 'Con este PIN se marcan los vales como pagados y se cambia cuántos Robux vale cada punto.' : 'Para entrar a la configuración.'}</p>
+      <form id="pinForm" autocomplete="off">
+        <div class="field"><label for="pin1">PIN de 4 números</label><input id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" type="password" required></div>
+        ${creating ? '<div class="field"><label for="pin2">Repite el PIN</label><input id="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" type="password" required></div>' : ''}
+        <p class="err" id="err">${msg}</p>
+        <button class="btn" type="submit">${creating ? 'Guardar PIN' : 'Entrar'}</button></form></div>`;
+    $('#pin1').focus();
+    $('#pinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const p1 = $('#pin1').value;
+      if (!/^\d{4}$/.test(p1)) return ($('#err').textContent = 'El PIN debe tener 4 números.');
+      if (creating) {
+        if (p1 !== $('#pin2').value) return ($('#err').textContent = 'Los dos PIN no coinciden. Escríbelos otra vez.');
+        S.settings.pin = p1; save(); unlocked = true; viewParent();
+      } else if (p1 === S.settings.pin) { unlocked = true; viewParent(); }
+      else { $('#err').textContent = 'Ese PIN no es. Intenta de nuevo.'; $('#pin1').value = ''; }
+    });
+    return;
+  }
+  const st = S.settings;
+  main.innerHTML = `<div class="view">${bar}<h2>Configuración</h2>
+    <form id="cfg" style="margin-top:22px">
+      <div class="two"><div class="field"><label for="rp">Puntos por canje</label><input id="rp" type="number" min="50" step="50" value="${st.ratePts}"></div>
+      <div class="field"><label for="rr">Robux por canje</label><input id="rr" type="number" min="1" value="${st.rateRobux}"></div></div>
+      <label class="toggle"><input type="checkbox" id="sv" ${st.voice ? 'checked' : ''}> Voz (grabaciones de papá en assets/voz)</label>
+      <label class="toggle"><input type="checkbox" id="st" ${st.tts ? 'checked' : ''}> Si falta una grabación, que hable la voz del navegador</label>
+      <p class="err" id="err">${msg}</p>
+      <div class="row-actions"><button class="btn" type="submit">${icon('check')} Guardar</button>
+        <button class="btn ghost" type="button" data-act="addpts">+100 puntos de regalo</button></div>
+    </form>
+    <h2 style="font-size:30px;margin-top:36px">Vales de Robux</h2>
+    ${S.vales.length ? `<ul class="vales">${S.vales.slice().reverse().map(v => `<li class="vale"><span class="code">${v.code}</span>
+      ${v.paid ? '<span class="tag paid">Pagado</span>' : `<button class="small-btn" data-act="pay" data-code="${v.code}">Marcar como pagado</button>`}
+      <span class="when">${v.robux} Robux · ${new Date(v.date).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</span></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin-top:10px">Iñigo todavía no canjea ningún vale.</p>'}
+    <h2 style="font-size:30px;margin-top:36px">Progreso</h2>
+    <p class="muted" style="margin:10px 0 16px">${S.rounds} rondas jugadas · ${fmt(S.earned)} puntos ganados en total · niveles: ${Object.entries(S.levels).map(([k, v]) => `${TOPICS[k].name} ${v}`).join(', ')}.</p>
+    <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papá</button>
+      <button class="btn ghost" type="button" data-act="reset" id="resetBtn">Borrar todo el progreso</button></div></div>`;
+  $('#cfg').addEventListener('submit', e => {
+    e.preventDefault();
+    const rp = parseInt($('#rp').value, 10), rr = parseInt($('#rr').value, 10);
+    if (!(rp >= 50) || !(rr >= 1)) return ($('#err').textContent = 'Revisa los números: mínimo 50 puntos y 1 Robux.');
+    Object.assign(st, { ratePts: rp, rateRobux: rr, voice: $('#sv').checked, tts: $('#st').checked }); save();
+    viewParent('Guardado.');
+  });
+}
+
+/* ---------------- events ---------------- */
+let resetArmed = false;
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act;
+  ctx(); // unlock audio on first gesture
+  if (a !== 'key' && a !== 'check' && a !== 'choose') sfx('tap');
+  if (a === 'home') { R = null; viewHome(); }
+  else if (a === 'start') { const fromHome = document.body.dataset.view === 'home'; newRound(t.dataset.topic); say('empezar'); if (fromHome) { viewPlay(); const sh = $('#sheet'); sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); } else turnPage(viewPlay); }
+  else if (a === 'topics') document.getElementById('temas').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  else if (a === 'key') press(t.dataset.k, t);
+  else if (a === 'check') { if (R.input) check(R.input); }
+  else if (a === 'choose') {
+    if (R.locked) return;
+    if (t.dataset.v !== R.p.answer) t.classList.add('wrong'), (t.disabled = true);
+    check(t.dataset.v);
+  }
+  else if (a === 'next') { R.locked = true; document.body.classList.remove('win'); advance(); }
+  else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
+  else if (a === 'robux') viewRobux();
+  else if (a === 'redeem') redeem();
+  else if (a === 'parent') viewParent();
+  else if (a === 'lock') { unlocked = false; viewHome(); }
+  else if (a === 'pay') { const v = S.vales.find(v => v.code === t.dataset.code); if (v) { v.paid = true; save(); viewParent(); } }
+  else if (a === 'addpts') { addPoints(100); viewParent('Le regalaste 100 puntos.'); }
+  else if (a === 'reset') {
+    if (!resetArmed) { resetArmed = true; t.textContent = 'Toca otra vez para confirmar'; setTimeout(() => { resetArmed = false; if ($('#resetBtn')) $('#resetBtn').textContent = 'Borrar todo el progreso'; }, 4000); return; }
+    const keep = S.settings; S = structuredClone(DEFAULT); S.settings = keep; save(); setMarker(); viewParent('Progreso borrado.');
+  }
+});
+function press(k, btn) {
+  if (!R || R.locked) return;
+  if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 90); }
+  sfx('tap');
+  if (k === 'del') R.input = R.input.slice(0, -1);
+  else if (k === 'clr') R.input = '';
+  else if (R.input.length < 4) R.input = (R.input + k).replace(/^0+(?=\d)/, '');
+  refreshAnswer();
+}
+document.addEventListener('keydown', e => {
+  if (!R || e.target.matches('input')) return;
+  if (R.p.layout === 'figure') {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4) { const b = document.querySelectorAll('.choice')[n - 1]; if (b && !b.disabled) b.click(); }
+    return;
+  }
+  if (/^\d$/.test(e.key)) press(e.key, [...document.querySelectorAll('.key')].find(b => b.dataset.k === e.key));
+  else if (e.key === 'Backspace') press('del');
+  else if (e.key === 'Enter' && R.input && !R.locked) { e.preventDefault(); check(R.input); }
+});
+
+renderTools();
+viewHome();
+track('abrir');
+syncPagados();
+setInterval(() => { if (document.visibilityState === 'visible') track('pulso'); }, 20000);
+document.addEventListener('visibilitychange', () => track('pulso', { vista: document.visibilityState === 'visible' ? document.body.dataset.view : 'fuera' }));
+// greet once per visit, after the first tap (browsers block audio before it)
+document.addEventListener('pointerdown', e => { if (!e.target.closest('[data-act=start]')) say('bienvenida'); }, { once: true });
+})();
