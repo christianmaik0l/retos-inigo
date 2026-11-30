@@ -1,10 +1,19 @@
 // Panel de papá: estado en vivo, historial y vales. Protegido con PIN (variable PAPA_PIN).
 import { getStore } from '@netlify/blobs';
 
+// Reinicio pedido por los papás: subir este número borra actividad, estado y vales una sola vez.
+const RESET_V = '1';
+async function ensureReset(store) {
+  if ((await store.get('resetV')) === RESET_V) return;
+  await store.setJSON('eventos', []); await store.setJSON('estado', {}); await store.setJSON('vales', []);
+  await store.set('resetV', RESET_V);
+}
+
 export default async (req) => {
   const pin = process.env.PAPA_PIN || '4827';
   if (req.headers.get('x-pin') !== pin) return Response.json({ error: 'PIN incorrecto' }, { status: 401 });
   const store = getStore({ name: 'inigo', consistency: 'strong' });
+  await ensureReset(store);
 
   if (req.method === 'POST') {
     const body = await req.json().catch(() => ({}));

@@ -1,6 +1,14 @@
 // Recibe lo que hace Iñigo en la página y lo guarda (Netlify Blobs).
 import { getStore } from '@netlify/blobs';
 
+// Reinicio pedido por los papás: subir este número borra actividad, estado y vales una sola vez.
+const RESET_V = '1';
+async function ensureReset(store) {
+  if ((await store.get('resetV')) === RESET_V) return;
+  await store.setJSON('eventos', []); await store.setJSON('estado', {}); await store.setJSON('vales', []);
+  await store.set('resetV', RESET_V);
+}
+
 const MAX = 8000;
 const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir']);
 
@@ -10,6 +18,7 @@ export default async (req) => {
   try { e = await req.json(); } catch { return new Response('JSON inválido', { status: 400 }); }
   if (!e || !TIPOS.has(e.t)) return new Response('Evento desconocido', { status: 400 });
   const store = getStore({ name: 'inigo', consistency: 'strong' });
+  await ensureReset(store);
   const now = Date.now();
   const ev = { ...clean(e), at: now };
 

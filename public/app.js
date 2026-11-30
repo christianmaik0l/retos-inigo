@@ -24,7 +24,22 @@ const DEFAULT = {
   points: 0, earned: 0, rounds: 0, markerIdx: 0,
   levels: { suma: 1, mult: 1, div: 1, prob: 1 },
   vales: [],
-  settings: { ratePts: 100, rateRobux: 80, pin: null, sound: true, voice: true, tts: true },
+  settings: { ratePts: 100, rateRobux: 80, pin: null, sound: true, voice: true, tts: true, datos: [
+    { q: '¿En dónde vives?', a: 'Tijuana' },
+    { q: '¿En dónde naciste?', a: 'Tijuana' },
+    { q: '¿Cómo se llama tu mamá?', a: '' },
+    { q: '¿Cómo se llama tu papá?', a: '' },
+    { q: '¿En qué escuela vas?', a: '' },
+    { q: '¿En qué colonia vives?', a: '' },
+    { q: '¿Cuál es el número de tu edificio?', a: '' },
+    { q: '¿En qué calle vives?', a: '' },
+    { q: '¿En qué grado y grupo vas?', a: '3 A / tercero A' },
+    { q: '¿Cómo se llama tu maestra?', a: '' },
+    { q: '¿Cuál es el teléfono de tu mamá?', a: '' },
+    { q: '¿Cuál es el teléfono de tu papá?', a: '' },
+    { q: '¿Cómo se llama tu perrita?', a: 'Luna' },
+    { q: '¿A qué número llamas si hay una emergencia?', a: '911' },
+  ] },
 };
 let S;
 try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEFAULT.settings, S.settings); S.levels = Object.assign({}, DEFAULT.levels, S.levels); }
@@ -32,6 +47,11 @@ catch { S = structuredClone(DEFAULT); }
 if (!S.settings.pin) S.settings.pin = '4827';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 if (!S.settings.rate2) { if (S.settings.ratePts === 1000) S.settings.ratePts = 100; S.settings.rate2 = true; save(); }
+// Reinicio de progreso pedido por los papás: subir este número borra puntos, niveles y vales (no la configuración).
+const RESET_VERSION = 1;
+if (S.resetV !== RESET_VERSION) { const keep = S.settings; S = structuredClone(DEFAULT); S.settings = keep; S.resetV = RESET_VERSION; save(); }
+const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /* ---------------- panel en vivo para papá (Netlify Functions) ---------------- */
 const LIVE = /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
@@ -313,19 +333,34 @@ const TOPICS = {
   div: { name: 'División', sub: 'Repartos exactos', sym: '÷', c: 'var(--naranja)', gen: genDiv },
   prob: { name: 'Problemas', sub: 'Dinero, reloj, fracciones y Luna', sym: '?', c: 'var(--rosa)', gen: genProb },
   mix: { name: 'Reto sorpresa', sub: 'Un poco de todo', sym: '+×', c: 'var(--ink)', gen: null },
+  datos: { name: 'Mis datos', sub: 'Dónde vives, tus papás, tu escuela', sym: '?', c: 'var(--rosa)', gen: null },
 };
 
 /* ---------------- round ---------------- */
 const ROUND = 10;
 let R = null; // current round
+const misDatos = () => (S.settings.datos || []).filter(d => d.q.trim() && d.a.trim());
+function genDato({ q, a }) {
+  const opts = a.split('/').map(x => x.trim()).filter(Boolean), main = opts[0];
+  const words = main.split(/\s+/), letters = main.replace(/\s/g, '').length;
+  return {
+    layout: 'text', ask: q, answer: main, accepts: opts.map(norm),
+    hints: [
+      `Empieza con <b>${escH(main[0].toUpperCase())}</b> y tiene ${words.length === 1 ? `${letters} ${/^\d+$/.test(main) ? 'números' : 'letras'}` : `${words.length} palabras`}.`,
+      words.length > 1 ? `La primera palabra es <b>${escH(words[0])}</b>. ¿Cómo sigue?` : `Así empieza: <b>${escH(main.slice(0, Math.ceil(main.length / 2)))}…</b>`,
+    ],
+    solution: `<b>${escH(main)}</b>. ¡Apréndetelo de memoria!`,
+  };
+}
 function newRound(topic) {
   track('ronda', { tema: TOPICS[topic].name, nivel: topic === 'mix' ? null : S.levels[topic] });
-  R = { topic, i: 0, results: [], earned: 0, streak: 0, firstTry: 0, p: null, input: '', attempts: 0, locked: false };
+  R = { topic, i: 0, results: [], earned: 0, streak: 0, firstTry: 0, p: null, input: '', attempts: 0, locked: false, total: ROUND };
+  if (topic === 'datos') { R.queue = shuffle(misDatos().slice()); R.total = R.queue.length; }
   nextProblem();
 }
 function nextProblem() {
   const t = R.topic === 'mix' ? pick(['suma', 'mult', 'div', 'prob']) : R.topic;
-  R.p = TOPICS[t].gen(S.levels[t]); R.p.topic = t;
+  R.p = t === 'datos' ? genDato(R.queue[R.i]) : TOPICS[t].gen(S.levels[t]); R.p.topic = t;
   R.input = ''; R.attempts = 0; R.locked = false;
 }
 
@@ -388,7 +423,7 @@ function viewHome() {
     <div class="section__in">
       <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
         <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
-      <ul class="tgrid">${Object.entries(TOPICS).map(([k, t]) => `<li class="${k === 'mix' ? 'wide' : ''}">
+      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' ? 'wide' : ''}">
         <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
           <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
           <span class="tcard__body">
@@ -400,12 +435,28 @@ function viewHome() {
         </button></li>`).join('')}</ul>
     </div>
   </section>
+  <section class="section paper datos-sec" id="datos" aria-labelledby="datos-title">
+    <div class="section__in">
+      <div class="section__head"><h2 id="datos-title">Preguntas sobre ti</h2>
+        <p>Si algún día te pierdes, saber dónde vives y cómo se llaman tus papás te ayuda a regresar a casa. ¿Te lo sabes de memoria?</p></div>
+      <ul class="tgrid"><li class="wide">
+        <button class="tcard" style="--c:var(--rosa)" data-act="start" data-topic="datos" ${misDatos().length ? '' : 'disabled'}>
+          <span class="tcard__face" aria-hidden="true"><span>¿Dónde vives?</span></span>
+          <span class="tcard__body">
+            <span class="tcard__t">Mis datos</span>
+            <span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">${misDatos().length ? `${misDatos().length} preguntas · escribe la respuesta con el teclado` : 'Papá o mamá tienen que llenar tus datos en la Zona de papás'}</span>
+            <span class="tcard__lv">Hasta 10 puntos por cada respuesta</span>
+          </span>
+        </button></li></ul>
+    </div>
+  </section>
   <footer class="foot"><div class="foot__in"><span>El progreso de Iñigo se guarda en este dispositivo.</span>
     <button class="small-btn" data-act="parent">${icon('lock')} Zona de papás</button></div></footer>`;
 }
 
 function progressDots() {
-  return `<div class="progress" aria-label="Hoja ${R.i + 1} de ${ROUND}">${Array.from({ length: ROUND }, (_, i) => `<i class="${R.results[i] || (i === R.i ? 'now' : '')}"></i>`).join('')}</div>`;
+  return `<div class="progress" aria-label="Hoja ${R.i + 1} de ${R.total}">${Array.from({ length: R.total }, (_, i) => `<i class="${R.results[i] || (i === R.i ? 'now' : '')}"></i>`).join('')}</div>`;
 }
 function answerCell(cls = '') {
   const v = R.input;
@@ -424,24 +475,33 @@ function problemHTML() {
   }
   if (p.layout === 'inline') return `<p class="ask">¿Cuánto es?</p><div class="expr" role="math"><span>${p.a}</span><span class="op">${p.op}</span><span>${p.b}</span><span class="op">=</span>${answerCell()}</div>`;
   if (p.layout === 'story') return `<p class="story">${p.story}</p><div class="expr" style="font-size:clamp(48px,6vw,80px)">${/\$/.test(p.story) ? '<span class="op">$</span>' : ''}${answerCell()}</div>`;
+  if (p.layout === 'text') return `<p class="ask">Mis datos</p><p class="story">${escH(p.ask)}</p>
+    <form class="txtans" id="txtForm" autocomplete="off"><input id="txt" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Tu respuesta" placeholder="Escribe aquí">
+    <button class="btn" type="submit">${icon('check')} Comprobar</button></form>`;
   return `<p class="ask">${p.ask}</p>${p.figure}`;
 }
 function viewPlay() {
   show('play');
   const p = R.p;
-  const choice = p.layout === 'figure';
+  const choice = p.layout === 'figure', text = p.layout === 'text';
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button><span class="grow"></span>${progressDots()}</div>
-    <div class="board">
+    <div class="board ${text ? 'one' : ''}">
       <div class="problem" id="problem">${problemHTML()}<div class="stamp" id="stamp"></div><p class="feedback" id="fb" aria-live="assertive"></p></div>
-      ${choice
+      ${text ? '' : choice
         ? `<div class="choices" role="group" aria-label="Opciones">${p.choices.map((c, i) => `<button class="choice" data-act="choose" data-v="${c}" aria-keyshortcuts="${i + 1}">${c}</button>`).join('')}</div>`
         : `<div class="pad" role="group" aria-label="Teclado de números">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map(n => `<button class="key" data-act="key" data-k="${n}">${n}</button>`).join('')}
             <button class="key del" data-act="key" data-k="del" aria-label="Borrar">${icon('del')}</button><button class="key" data-act="key" data-k="0">0</button>
             <button class="key" data-act="key" data-k="clr" aria-label="Borrar todo" style="font-size:20px;font-family:var(--font-ui)">C</button>
             <button class="key go" data-act="check" id="go" disabled>${icon('check')} Comprobar</button></div>`}
     </div></div>`;
-  if (R.i === 0 && R.attempts === 0) setNote('Lee el reto con calma. Si te equivocas, aquí te escribo cómo pensarlo.', '¡A concentrarse!');
+  if (text) {
+    const f = $('#txtForm'), inp = $('#txt');
+    f.addEventListener('submit', e => { e.preventDefault(); if (inp.value.trim() && !R.locked) check(inp.value); });
+    setTimeout(() => inp.focus(), 50);
+  }
+  if (R.i === 0 && R.attempts === 0 && text) setNote('Si algún día te pierdes, estos datos te ayudan a regresar a casa.', '¿Te lo sabes?');
+  else if (R.i === 0 && R.attempts === 0) setNote('Lee el reto con calma. Si te equivocas, aquí te escribo cómo pensarlo.', '¡A concentrarse!');
   else setNote('');
 }
 function refreshAnswer() {
@@ -457,8 +517,10 @@ const PRAISE = ['¡Excelente!', '¡Bien pensado!', '¡Eso, Iñigo!', '¡Crack!',
 function check(value) {
   if (R.locked) return;
   const p = R.p;
-  const ok = p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
-  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), dio: String(value), correcta: String(p.answer), ok, intento: R.attempts + 1 });
+  const priv = p.layout === 'text';
+  const ok = priv ? p.accepts.includes(norm(value)) : p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
+  // los datos personales no salen del dispositivo: al panel solo va la pregunta y si acertó
+  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), dio: priv ? undefined : String(value), correcta: priv ? undefined : String(p.answer), ok, intento: R.attempts + 1 });
   if (ok) return correct();
   R.attempts++;
   const prob = $('#problem'); prob.classList.remove('shake'); void prob.offsetWidth; prob.classList.add('shake');
@@ -469,14 +531,16 @@ function check(value) {
     setNote(p.hints[R.attempts - 1], pick(ENCOURAGE));
     say('intenta');
     R.input = ''; refreshAnswer();
+    if (priv) { $('#txt').value = ''; $('#txt').focus(); }
   } else {
     R.locked = true;
-    track('solucion', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), correcta: String(p.answer) });
+    track('solucion', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), correcta: priv ? undefined : String(p.answer) });
     $('#fb').textContent = '';
-    setNote(`${p.solution}<br><br>La próxima te sale. ¡Sigue!`, 'Mira cómo se resuelve:');
+    setNote(`${p.solution}<br><br>La próxima te sale. ¡Sigue!`, priv ? 'La respuesta es:' : 'Mira cómo se resuelve:');
     say('solucion');
     R.results[R.i] = 'miss'; R.streak = 0;
     if (p.layout === 'figure') document.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.dataset.v === p.answer) b.classList.add('picked'); });
+    else if (priv) { $('#txt').value = p.answer; $('#txt').disabled = true; $('#txtForm button').disabled = true; }
     else { R.input = String(p.answer); refreshAnswer(); $('#go').disabled = true; }
     $('#fb').innerHTML = `<button class="btn" data-act="next" style="margin-top:8px">Siguiente hoja</button>`;
     $('#fb [data-act=next]').focus();
@@ -509,7 +573,7 @@ function addPoints(n) { S.points += n; S.earned += n; save(); const el = $('#pts
 function advance() {
   document.body.classList.remove('win');
   R.i++;
-  const done = R.i >= ROUND;
+  const done = R.i >= R.total;
   turnPage(() => { if (done) finishRound(); else { nextProblem(); viewPlay(); } });
 }
 function turnPage(render) {
@@ -539,7 +603,7 @@ function confetti() {
 
 function finishRound() {
   const ok = R.results.filter(x => x === 'ok' || x === 'meh').length;
-  let bonus = 10; if (R.firstTry === ROUND) bonus += 20;
+  let bonus = 10; if (R.firstTry === R.total) bonus += 20;
   addPoints(bonus); R.earned += bonus;
   S.rounds++;
   track('fin', { tema: TOPICS[R.topic].name, aciertos: ok, primera: R.firstTry, ganados: R.earned + 0 });
@@ -548,20 +612,20 @@ function finishRound() {
     if (R.firstTry >= 8 && S.levels[t] < 3) { S.levels[t]++; levelMsg = `¡Subiste al nivel ${S.levels[t]} de ${TOPICS[t].name}!`; }
     else if (ok <= 4 && S.levels[t] > 1) { S.levels[t]--; }
   };
-  if (R.topic !== 'mix') lv(R.topic);
+  if (R.topic !== 'mix' && R.topic !== 'datos') lv(R.topic);
   save();
   sfx('fanfare');
-  say(R.firstTry === ROUND ? 'perfecta' : levelMsg ? 'nivel' : 'ronda');
+  say(R.firstTry === R.total ? 'perfecta' : levelMsg ? 'nivel' : 'ronda');
   setNote(levelMsg || (ok >= 7 ? '¡Qué buena ronda! Luna está orgullosa de ti.' : 'Cada ronda te hace más fuerte. ¿Otra?'), '¡Terminaste!');
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
     <h2>¡Ronda terminada, Iñigo!</h2>
     <div class="stats">
-      <div class="stat"><b>${ok}/${ROUND}</b><span>retos resueltos</span></div>
+      <div class="stat"><b>${ok}/${R.total}</b><span>retos resueltos</span></div>
       <div class="stat"><b>${R.firstTry}</b><span>a la primera</span></div>
       <div class="stat"><b>+${R.earned}</b><span>puntos ganados</span></div>
     </div>
-    <p class="muted" style="margin-bottom:24px">Incluye ${bonus} puntos por terminar la ronda${R.firstTry === ROUND ? ', con premio de ronda perfecta' : ''}.</p>
+    <p class="muted" style="margin-bottom:24px">Incluye ${bonus} puntos por terminar la ronda${R.firstTry === R.total ? ', con premio de ronda perfecta' : ''}.</p>
     <div class="row-actions"><button class="btn" data-act="start" data-topic="${R.topic}">${icon('again')} Otra ronda</button>
       <button class="btn ghost" data-act="robux">${icon('gift')} Ver mis Robux</button></div></div>`;
   R = null;
@@ -645,10 +709,19 @@ function viewParent(msg = '') {
       ${v.paid ? '<span class="tag paid">Pagado</span>' : `<button class="small-btn" data-act="pay" data-code="${v.code}">Marcar como pagado</button>`}
       <span class="when">${v.robux} Robux · ${new Date(v.date).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</span></li>`).join('')}</ul>`
       : '<p class="muted" style="margin-top:10px">Iñigo todavía no canjea ningún vale.</p>'}
+    <h2 style="font-size:30px;margin-top:36px">Datos de Iñigo</h2>
+    <p class="muted" style="margin:10px 0 16px">Las preguntas de "Mis datos". Solo se guardan en este dispositivo, no en internet ni en el panel. Si una respuesta se puede decir de varias formas, sepáralas con <b>/</b>. Las preguntas sin respuesta no se hacen.</p>
+    <form id="datosForm" autocomplete="off"><div class="datos-ed">${(st.datos || []).map((d, i) => `<div class="datos-row">
+      <input aria-label="Pregunta ${i + 1}" data-dq="${i}" value="${escH(d.q)}" placeholder="Pregunta">
+      <input aria-label="Respuesta ${i + 1}" data-da="${i}" value="${escH(d.a)}" placeholder="Respuesta">
+      <button type="button" class="small-btn" data-act="deldato" data-i="${i}" aria-label="Quitar pregunta ${i + 1}">Quitar</button></div>`).join('')}</div>
+      <div class="row-actions" style="margin-top:14px"><button class="btn" type="submit">${icon('check')} Guardar datos</button>
+        <button class="btn ghost" type="button" data-act="adddato">Agregar pregunta</button></div></form>
     <h2 style="font-size:30px;margin-top:36px">Progreso</h2>
     <p class="muted" style="margin:10px 0 16px">${S.rounds} rondas jugadas · ${fmt(S.earned)} puntos ganados en total · niveles: ${Object.entries(S.levels).map(([k, v]) => `${TOPICS[k].name} ${v}`).join(', ')}.</p>
     <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papás</button>
       <button class="btn ghost" type="button" data-act="reset" id="resetBtn">Borrar todo el progreso</button></div></div>`;
+  $('#datosForm').addEventListener('submit', e => { e.preventDefault(); readDatos(); save(); viewParent('Datos guardados.'); });
   $('#cfg').addEventListener('submit', e => {
     e.preventDefault();
     const rp = parseInt($('#rp').value, 10), rr = parseInt($('#rr').value, 10);
@@ -656,6 +729,12 @@ function viewParent(msg = '') {
     Object.assign(st, { ratePts: rp, rateRobux: rr, voice: $('#sv').checked, tts: $('#st').checked }); save();
     viewParent('Guardado.');
   });
+}
+
+function readDatos() {
+  const rows = [...document.querySelectorAll('.datos-row')];
+  if (!rows.length) return;
+  S.settings.datos = rows.map(r => ({ q: r.querySelector('[data-dq]').value.trim(), a: r.querySelector('[data-da]').value.trim() })).filter(d => d.q);
 }
 
 /* ---------------- events ---------------- */
@@ -682,6 +761,8 @@ document.addEventListener('click', e => {
   else if (a === 'parent') viewParent();
   else if (a === 'lock') { unlocked = false; viewHome(); }
   else if (a === 'pay') { const v = S.vales.find(v => v.code === t.dataset.code); if (v) { v.paid = true; save(); viewParent(); } }
+  else if (a === 'adddato') { readDatos(); S.settings.datos.push({ q: '', a: '' }); save(); viewParent(); setTimeout(() => { const l = [...document.querySelectorAll('[data-dq]')].pop(); l && l.focus(); }); }
+  else if (a === 'deldato') { readDatos(); S.settings.datos.splice(+t.dataset.i, 1); save(); viewParent(); }
   else if (a === 'addpts') { addPoints(100); viewParent('Le regalaste 100 puntos.'); }
   else if (a === 'reset') {
     if (!resetArmed) { resetArmed = true; t.textContent = 'Toca otra vez para confirmar'; setTimeout(() => { resetArmed = false; if ($('#resetBtn')) $('#resetBtn').textContent = 'Borrar todo el progreso'; }, 4000); return; }
