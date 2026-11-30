@@ -1,7 +1,7 @@
 // Recibe lo que hace Iñigo en la página y lo guarda (Netlify Blobs).
 import { getStore } from '@netlify/blobs';
 
-const MAX = 1500;
+const MAX = 8000;
 const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir']);
 
 export default async (req) => {

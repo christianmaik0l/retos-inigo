@@ -24,13 +24,14 @@ const DEFAULT = {
   points: 0, earned: 0, rounds: 0, markerIdx: 0,
   levels: { suma: 1, mult: 1, div: 1, prob: 1 },
   vales: [],
-  settings: { ratePts: 1000, rateRobux: 80, pin: null, sound: true, voice: true, tts: true },
+  settings: { ratePts: 100, rateRobux: 80, pin: null, sound: true, voice: true, tts: true },
 };
 let S;
 try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEFAULT.settings, S.settings); S.levels = Object.assign({}, DEFAULT.levels, S.levels); }
 catch { S = structuredClone(DEFAULT); }
 if (!S.settings.pin) S.settings.pin = '4827';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+if (!S.settings.rate2) { if (S.settings.ratePts === 1000) S.settings.ratePts = 100; S.settings.rate2 = true; save(); }
 
 /* ---------------- panel en vivo para papá (Netlify Functions) ---------------- */
 const LIVE = /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
