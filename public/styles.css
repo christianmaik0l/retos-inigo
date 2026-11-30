@@ -463,3 +463,7 @@ body[data-view="home"]::before{display:none}
   .hint-m b{font-weight:800}
   .note{display:none}
 }
+
+/* en columna el cursor va a la izquierda: ahí cae el siguiente número */
+.answer.rtl.caret::after{display:none}
+.answer.rtl.caret::before{content:"";display:inline-block;width:4px;height:.8em;background:var(--marker);margin-right:2px;vertical-align:-.05em;animation:blink 1s steps(1) infinite}

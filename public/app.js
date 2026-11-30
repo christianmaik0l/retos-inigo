@@ -414,12 +414,12 @@ function problemHTML() {
   const p = R.p;
   if (p.layout === 'column') {
     const w = String(Math.max(p.a, p.b, p.answer)).length;
-    return `<p class="ask">Resuelve en columna</p>
+    return `<p class="ask">En columna: empieza por la derecha</p>
       <div class="column" role="math" aria-label="${p.a} ${p.op === '+' ? 'más' : 'menos'} ${p.b}">
         <div class="row">${String(p.a).padStart(w, ' ').replace(/ /g, '&nbsp;')}</div>
         <div class="row"><span class="op">${p.op}</span>${p.b}</div>
         <div class="rule"></div>
-        <div class="row">${answerCell('res')}</div></div>`;
+        <div class="row">${answerCell('res rtl')}</div></div>`;
   }
   if (p.layout === 'inline') return `<p class="ask">¿Cuánto es?</p><div class="expr" role="math"><span>${p.a}</span><span class="op">${p.op}</span><span>${p.b}</span><span class="op">=</span>${answerCell()}</div>`;
   if (p.layout === 'story') return `<p class="story">${p.story}</p><div class="expr" style="font-size:clamp(48px,6vw,80px)">${/\$/.test(p.story) ? '<span class="op">$</span>' : ''}${answerCell()}</div>`;
@@ -456,7 +456,7 @@ const PRAISE = ['¡Excelente!', '¡Bien pensado!', '¡Eso, Iñigo!', '¡Crack!',
 function check(value) {
   if (R.locked) return;
   const p = R.p;
-  const ok = String(value) === String(p.answer);
+  const ok = p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
   track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), dio: String(value), correcta: String(p.answer), ok, intento: R.attempts + 1 });
   if (ok) return correct();
   R.attempts++;
@@ -691,9 +691,11 @@ function press(k, btn) {
   if (!R || R.locked) return;
   if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 90); }
   sfx('tap');
-  if (k === 'del') R.input = R.input.slice(0, -1);
+  if (k === 'del') R.input = R.p.layout === 'column' ? R.input.slice(1) : R.input.slice(0, -1);
   else if (k === 'clr') R.input = '';
-  else if (R.input.length < 4) R.input = (R.input + k).replace(/^0+(?=\d)/, '');
+  else if (R.input.length < 4) R.input = R.p.layout === 'column'
+    ? k + R.input                                   // en columna se escribe de derecha a izquierda: primero las unidades
+    : (R.input + k).replace(/^0+(?=\d)/, '');
   refreshAnswer();
 }
 document.addEventListener('keydown', e => {
