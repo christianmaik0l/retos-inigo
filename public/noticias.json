@@ -7,7 +7,13 @@
       "texto": "La nave Voyager 1 salió de la Tierra hace casi 50 años y sigue viajando. Ahora está tan lejos que sus mensajes tardan un día completo en llegar hasta nosotros, ¡viajando a la velocidad de la luz! Es el objeto hecho por humanos que más lejos ha llegado.",
       "dato": "Fue diseñada para durar unos pocos años y sigue funcionando.",
       "fuente": "NASA",
-      "fecha": "noviembre 2026"
+      "fecha": "noviembre 2026",
+      "img": {
+        "archivo": "Voyager_spacecraft.jpg",
+        "autor": "NASA/JPL",
+        "licencia": "Dominio público",
+        "alt": "Dibujo de la nave Voyager en el espacio"
+      }
     },
     {
       "cat": "ufos",
@@ -15,7 +21,13 @@
       "texto": "En noviembre se hicieron públicos 43 archivos nuevos sobre cosas que pilotos y soldados vieron en el cielo y no supieron explicar: 40 documentos y 3 videos. Ojo: que algo no se pueda explicar no quiere decir que sean extraterrestres. Los científicos siguen investigando qué podrían ser.",
       "dato": "OVNI quiere decir Objeto Volador No Identificado: algo que todavía no sabemos qué es.",
       "fuente": "EarthSky",
-      "fecha": "noviembre 2026"
+      "fecha": "noviembre 2026",
+      "img": {
+        "archivo": "Lenticular_clouds_in_High_Arctic_photo-montage.jpg",
+        "autor": "Mbz1",
+        "licencia": "GFDL",
+        "alt": "Nubes lenticulares con forma de platillo volador"
+      }
     },
     {
       "cat": "dinos",
@@ -23,7 +35,13 @@
       "texto": "Científicos encontraron en Níger una nueva especie de Spinosaurus, al que apodaron la «garza del infierno». Tenía una cresta en la cabeza, probablemente de colores, y dientes hechos para atrapar peces resbalosos. Podía meterse al agua hasta dos metros de profundidad.",
       "dato": "La búsqueda empezó por una sola línea escrita en un libro de los años sesenta.",
       "fuente": "Universidad de Chicago",
-      "fecha": "2026"
+      "fecha": "2026",
+      "img": {
+        "archivo": "Spinosaurus_skull_steveoc.jpg",
+        "autor": "Steveoc 86",
+        "licencia": "CC BY-SA 3.0",
+        "alt": "Dibujo del cráneo de un Spinosaurus"
+      }
     },
     {
       "cat": "ciencia",
@@ -31,7 +49,13 @@
       "texto": "Unos astrónomos encontraron pistas de un posible planeta enano muy grande, más lejos que Plutón. Está tan lejos y es tan oscuro que es muy difícil de ver. Si se confirma, nuestro sistema solar tendría un vecino nuevo.",
       "dato": "Plutón también es un planeta enano desde 2006.",
       "fuente": "ScienceDaily",
-      "fecha": "noviembre 2026"
+      "fecha": "noviembre 2026",
+      "img": {
+        "archivo": "Pluto_in_True_Color_-_High-Res.jpg",
+        "autor": "NASA/JHUAPL/SwRI/Alex Parker",
+        "licencia": "Dominio público",
+        "alt": "Plutón en sus colores reales, visto por la nave New Horizons"
+      }
     },
     {
       "cat": "fantasmas",
@@ -39,7 +63,13 @@
       "texto": "Mucha gente cuenta historias de fantasmas, pero la ciencia no ha encontrado ninguna prueba de que existan. Los investigadores dicen que casi siempre son cosas normales que nuestro cerebro confunde: sombras, ruidos de la casa o reflejos. Una vez, un «fantasma» en una foto era solo la luz de la luna brillando en el piso mojado.",
       "dato": "Que no sepas explicar algo no significa que no tenga explicación.",
       "fuente": "Live Science y Skeptoid",
-      "fecha": "2026"
+      "fecha": "2026",
+      "img": {
+        "archivo": "Martian_face_viking_cropped.jpg",
+        "autor": "NASA/Viking 1",
+        "licencia": "Dominio público",
+        "alt": "La «cara en Marte»: una montaña que parece una cara por las sombras"
+      }
     },
     {
       "cat": "dinos",
@@ -47,7 +77,13 @@
       "texto": "En Nuevo México, Estados Unidos, encontraron un dinosaurio nuevo llamado Dinevenator robustus. Vivió hace más de 70 millones de años, era pariente de las aves y era más grande y fuerte que sus primos.",
       "dato": "Las aves de hoy son descendientes de los dinosaurios.",
       "fuente": "Source NM",
-      "fecha": "agosto 2026"
+      "fecha": "agosto 2026",
+      "img": {
+        "archivo": "Troodon_head_neck_NHM.jpg",
+        "autor": "Ballista",
+        "licencia": "GFDL",
+        "alt": "Escultura de la cabeza de un troodóntido en el Museo de Historia Natural de Londres"
+      }
     },
     {
       "cat": "dinos",
@@ -55,7 +91,13 @@
       "texto": "Encontraron un reptil marino de hace 245 millones de años tan bien conservado que todavía se ven su estómago, su hígado y sus intestinos. Se llama Austronaga minuta y vivía en el mar.",
       "dato": "Casi siempre solo se conservan los huesos; las partes blandas son rarísimas.",
       "fuente": "ScienceDaily",
-      "fecha": "septiembre 2026"
+      "fecha": "septiembre 2026",
+      "img": {
+        "archivo": "Platypterygius_sp._(fossil_ichthyosaur)_(Cretaceous;_Weston_County,_Wyoming,_USA)_1_(35789523805).jpg",
+        "autor": "James St. John",
+        "licencia": "CC BY 2.0",
+        "alt": "Fósil de un reptil marino llamado ictiosaurio"
+      }
     },
     {
       "cat": "clima",
@@ -63,7 +105,13 @@
       "texto": "Este año hay un Súper El Niño: el mar del Pacífico está más caliente de lo normal y eso cambia el clima. Una de sus formas de traer lluvia son los «ríos atmosféricos», bandas largas de vapor de agua que viajan por el cielo y sueltan mucha lluvia de golpe. Por eso en Tijuana hay que estar preparados.",
       "dato": "Un río atmosférico puede llevar más agua que el río más grande de la Tierra.",
       "fuente": "AP y AccuWeather",
-      "fecha": "noviembre 2026"
+      "fecha": "noviembre 2026",
+      "img": {
+        "archivo": "Worldview_Tour-_Atmospheric_Rivers_(SVS5180_-_Worldview_AtmosphericRivers).png",
+        "autor": "NASA",
+        "licencia": "Dominio público",
+        "alt": "Imagen de satélite de un río atmosférico"
+      }
     },
     {
       "cat": "clima",
@@ -71,7 +119,13 @@
       "texto": "A veces parece que hay dos o tres soles. Se llama «perro de sol» o parhelio y pasa cuando la luz atraviesa cristalitos de hielo muy altos en el cielo. ¡Es como si el cielo fuera un prisma gigante!",
       "dato": "Nunca veas el sol directamente: busca el fenómeno con lentes de sol y a un lado.",
       "fuente": "Green Matters",
-      "fecha": "2026"
+      "fecha": "2026",
+      "img": {
+        "archivo": "Parhelion_-NOAA.jpg",
+        "autor": "Grant W. Goodge / NOAA",
+        "licencia": "Dominio público",
+        "alt": "Un perro de sol junto al sol al atardecer"
+      }
     }
   ]
 }

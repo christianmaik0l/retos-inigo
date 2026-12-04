@@ -511,10 +511,12 @@ async function renderNews() {
   const list = NEWS.filter(n => newsCat === 'todas' || n.cat === newsCat);
   if (!list.length) { g.innerHTML = '<p class="muted">Pronto habrá noticias aquí.</p>'; return; }
   g.innerHTML = list.map((n, i) => { const c = NCAT[n.cat] || NCAT.ciencia; return `<article class="ncard ${i === 0 ? 'big' : ''}" style="--c:${c.c}">
+    ${n.img ? `<figure class="ncard__img"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(n.img.archivo)}?width=${i === 0 ? 1000 : 640}" alt="${escH(n.img.alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
+      <span class="ncard__chip">${icon(c.i || 'orbit', 'i')}${escH(c.n)}</span></figure>` : ''}
     <div class="ncard__band"><span>${icon(c.i || 'orbit', 'i')}</span><em>${escH(c.n)}</em></div>
     <div class="ncard__body"><h3>${escH(n.titulo)}</h3><p>${escH(n.texto)}</p>
       <p class="ndato"><b>Dato curioso:</b> ${escH(n.dato)}</p>
-      <small>${escH(n.fuente)} · ${escH(n.fecha)}</small></div></article>`; }).join('');
+      <small>${escH(n.fuente)} · ${escH(n.fecha)}${n.img ? `<br>Imagen: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n.img.archivo)}" target="_blank" rel="noopener">${escH(n.img.autor)}</a>, ${escH(n.img.licencia)}, vía Wikimedia Commons` : ''}</small></div></article>`; }).join('');
 }
 function viewHome() {
   show('home');
