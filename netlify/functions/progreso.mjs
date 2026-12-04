@@ -3,6 +3,23 @@
 // así dos dispositivos jugando a la vez no se pisan.
 import { getStore } from '@netlify/blobs';
 
+// Si el progreso en la nube está vacío, lo reconstruye con el historial (puntos reportados y vales canjeados),
+// igual que hace la página de Iñigo al migrar, para no esperar a que abra su dispositivo.
+async function bootstrap(store, prog) {
+  if (prog.updatedAt) return prog; // ya lo subió algún dispositivo de Iñigo
+  const ev = (await store.get('eventos', { type: 'json' })) || [];
+  const vales = (await store.get('vales', { type: 'json' })) || [];
+  const pts = ev.reduce((m, e) => Math.max(m, +e.puntos || 0), 0);
+  if (!pts && !vales.length) return prog;
+  const cfg = (await store.get('config', { type: 'json' })) || { rp: 100, rr: 80 };
+  const valesRobux = vales.reduce((a, v) => a + (+v.robux || 0), 0);
+  const c = { points: pts, earned: pts + vales.length * 100, rounds: ev.filter(e => e.t === 'fin').length, robux: pts * cfg.rr / cfg.rp + valesRobux };
+  const p = { ...prog, epoch: 1, levels: prog.levels || {}, boot: true };
+  for (const k of Object.keys(c)) p[k] = Math.max(p[k] || 0, c[k]);
+  await store.setJSON('progreso', p);
+  return p;
+}
+
 const EPOCH = 1; // subirlo reinicia el progreso de todos los dispositivos
 const NUM = ['points', 'earned', 'rounds', 'robux'];
 
@@ -10,6 +27,7 @@ export default async (req) => {
   const store = getStore({ name: 'inigo', consistency: 'strong' });
   let prog = (await store.get('progreso', { type: 'json' })) || { epoch: EPOCH, levels: {} };
   if (prog.epoch !== EPOCH) prog = { epoch: EPOCH, levels: {} };
+  prog = await bootstrap(store, prog);
 
   if (req.method === 'POST') {
     const body = await req.json().catch(() => null);

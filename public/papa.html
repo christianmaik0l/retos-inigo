@@ -240,7 +240,7 @@ function render(d) {
           <div class="kpi"><b>${playing ? `${esc(st.hoja || 1)}/10` : '—'}</b><span>hoja de la ronda</span></div>
           <div class="kpi"><b>${playing ? esc(st.aciertos || 0) : '—'}</b><span>aciertos en la ronda</span></div>
           <div class="kpi"><b>${playing && st.rondaDesde ? Math.max(1, Math.round((d.ahora - st.rondaDesde) / 60e3)) + ' min' : '—'}</b><span>en esta ronda</span></div>
-          <div class="kpi"><b>${(st.puntos ?? 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
+          <div class="kpi"><b>${Math.max(d.progreso?.points || 0, st.puntos || 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
         </div>
       </section>
 
@@ -266,7 +266,7 @@ function render(d) {
         <div class="now" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           <div class="kpi"><b>${total.toLocaleString('es-MX')}</b><span>ganados en total</span></div>
           <div class="kpi"><b>${pagado.toLocaleString('es-MX')}</b><span>ya comprados</span></div>
-          <div class="kpi"><b>${(prog.points ?? st.puntos ?? 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
+          <div class="kpi"><b>${Math.max(prog.points || 0, st.puntos || 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
         </div>
         <form class="payf" id="payForm">
           <label for="payAmt">Ya le compré</label>

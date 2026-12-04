@@ -1,6 +1,23 @@
 // Panel de papá: estado en vivo, historial y vales. Protegido con PIN (variable PAPA_PIN).
 import { getStore } from '@netlify/blobs';
 
+// Si el progreso en la nube está vacío, lo reconstruye con el historial (puntos reportados y vales canjeados),
+// igual que hace la página de Iñigo al migrar, para no esperar a que abra su dispositivo.
+async function bootstrap(store, prog) {
+  if (prog.updatedAt) return prog; // ya lo subió algún dispositivo de Iñigo
+  const ev = (await store.get('eventos', { type: 'json' })) || [];
+  const vales = (await store.get('vales', { type: 'json' })) || [];
+  const pts = ev.reduce((m, e) => Math.max(m, +e.puntos || 0), 0);
+  if (!pts && !vales.length) return prog;
+  const cfg = (await store.get('config', { type: 'json' })) || { rp: 100, rr: 80 };
+  const valesRobux = vales.reduce((a, v) => a + (+v.robux || 0), 0);
+  const c = { points: pts, earned: pts + vales.length * 100, rounds: ev.filter(e => e.t === 'fin').length, robux: pts * cfg.rr / cfg.rp + valesRobux };
+  const p = { ...prog, epoch: 1, levels: prog.levels || {}, boot: true };
+  for (const k of Object.keys(c)) p[k] = Math.max(p[k] || 0, c[k]);
+  await store.setJSON('progreso', p);
+  return p;
+}
+
 // Reinicio pedido por los papás: subir este número borra actividad, estado y vales una sola vez.
 const RESET_V = '1';
 async function ensureReset(store) {
@@ -45,7 +62,7 @@ export default async (req) => {
     store.get('progreso', { type: 'json' }), store.get('config', { type: 'json' }), store.get('pagos', { type: 'json' }),
   ]);
   return Response.json({ ahora: Date.now(), estado: estado || {}, eventos: eventos || [], vales: vales || [],
-    progreso: progreso || {}, config: config || { rp: 100, rr: 80 }, pagos: pagos || [] });
+    progreso: await bootstrap(store, progreso || { epoch: 1, levels: {} }), config: config || { rp: 100, rr: 80 }, pagos: pagos || [] });
 };
 
 export const config = { path: '/api/panel' };
