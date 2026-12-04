@@ -468,7 +468,12 @@ function newRound(topic) {
 function nextProblem() {
   const t = R.topic === 'mix' ? pick(['suma', 'mult', 'div', 'prob']) : R.topic;
   R.p = t === 'datos' ? genDato(R.queue[R.i]) : TOPICS[t].gen(S.levels[t]); R.p.topic = t;
-  R.input = ''; R.attempts = 0; R.locked = false;
+  R.input = ''; R.attempts = 0; R.locked = false; R.cells = null;
+  if (R.p.layout === 'column') {
+    const la = String(R.p.a).length, lb = String(R.p.b).length;
+    const n = R.p.op === '+' ? Math.max(la, lb) + 1 : la;
+    R.cells = Array(n).fill(''); R.cur = n - 1;
+  }
 }
 
 /* ---------------- views ---------------- */
@@ -599,6 +604,16 @@ function viewHome() {
 function progressDots() {
   return `<div class="progress" aria-label="Hoja ${R.i + 1} de ${R.total}">${Array.from({ length: R.total }, (_, i) => `<i class="${R.results[i] || (i === R.i ? 'now' : '')}"></i>`).join('')}</div>`;
 }
+// En columna: una casilla por número. La resaltada es donde cae el siguiente; se puede tocar cualquiera.
+function cellsValue() {
+  const c = R.cells, first = c.findIndex(x => x !== '');
+  return first < 0 ? '' : c.slice(first).map(x => x || '0').join('');
+}
+function cellsHTML() {
+  const n = R.cells.length;
+  return `<span class="cells" id="ans" role="group" aria-label="Tu respuesta, una casilla por número">${R.cells.map((d, i) => `<button type="button" class="cell ${i === R.cur && !R.locked ? 'on' : ''}" data-act="cell" data-i="${i}" aria-label="${['unidades', 'decenas', 'centenas', 'millares'][n - 1 - i] || 'casilla'}${d ? ': ' + d : ''}"><span>${d || '&nbsp;'}</span></button>`).join('')}</span>`;
+}
+function clearInput() { R.input = ''; if (R.cells) { R.cells = R.cells.map(() => ''); R.cur = R.cells.length - 1; } refreshAnswer(); }
 function answerCell(cls = '') {
   const v = R.input;
   return `<span class="answer ${cls} ${v ? '' : 'empty'} ${R.locked ? '' : 'caret'}" id="ans" aria-live="polite">${v || '0'}</span>`;
@@ -606,13 +621,13 @@ function answerCell(cls = '') {
 function problemHTML() {
   const p = R.p;
   if (p.layout === 'column') {
-    const w = String(Math.max(p.a, p.b, p.answer)).length;
-    return `<p class="ask">En columna: empieza por la derecha</p>
+    const w = Math.max(R.cells.length, String(p.a).length, String(p.b).length + 1);
+    return `<p class="ask">En columna: empieza por la derecha. Puedes tocar la casilla donde quieras escribir.</p>
       <div class="column" role="math" aria-label="${p.a} ${p.op === '+' ? 'más' : 'menos'} ${p.b}">
         <div class="row">${String(p.a).padStart(w, ' ').replace(/ /g, '&nbsp;')}</div>
         <div class="row"><span class="op">${p.op}</span>${p.b}</div>
         <div class="rule"></div>
-        <div class="row">${answerCell('res rtl')}</div></div>`;
+        <div class="row">${cellsHTML()}</div></div>`;
   }
   if (p.layout === 'inline') return `<p class="ask">¿Cuánto es?</p><div class="expr" role="math"><span>${p.a}</span><span class="op">${p.op}</span><span>${p.b}</span><span class="op">=</span>${answerCell()}</div>`;
   if (p.layout === 'story') return `<p class="story">${p.story}</p><div class="expr" style="font-size:clamp(48px,6vw,80px)">${/\$/.test(p.story) ? '<span class="op">$</span>' : ''}${answerCell()}</div>`;
@@ -649,6 +664,11 @@ function viewPlay() {
 }
 function refreshAnswer() {
   const a = $('#ans'); if (!a) return;
+  if (R.cells) {
+    R.input = cellsValue(); a.outerHTML = cellsHTML();
+    const go = $('#go'); if (go) go.disabled = !R.input || R.locked;
+    return;
+  }
   a.textContent = R.input || '0';
   a.classList.toggle('empty', !R.input);
   const go = $('#go'); if (go) go.disabled = !R.input || R.locked;
@@ -673,7 +693,7 @@ function check(value) {
     $('#fb').innerHTML = (R.attempts === 1 ? 'Todavía no. Lee la pista y vuelve a intentarlo.' : 'Ya casi. Mira la otra pista.') + `<span class="hint-m">${p.hints[R.attempts - 1]}</span>`;
     setNote(p.hints[R.attempts - 1], pick(ENCOURAGE));
     say('intenta');
-    R.input = ''; refreshAnswer();
+    clearInput();
     if (p.layout === 'text') { $('#txt').value = ''; $('#txt').focus(); }
   } else {
     R.locked = true;
@@ -684,6 +704,7 @@ function check(value) {
     R.results[R.i] = 'miss'; R.streak = 0;
     if (p.layout === 'figure') document.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.dataset.v === p.answer) b.classList.add('picked'); });
     else if (p.layout === 'text') { $('#txt').value = p.answer; $('#txt').disabled = true; $('#txtForm button').disabled = true; }
+    else if (R.cells) { const v = String(p.answer).padStart(R.cells.length, ' '); R.cells = [...v].map(x => x.trim()); R.cur = -1; refreshAnswer(); $('#go').disabled = true; }
     else { R.input = String(p.answer); refreshAnswer(); $('#go').disabled = true; }
     $('#fb').innerHTML = `<button class="btn" data-act="next" style="margin-top:8px">Siguiente hoja</button>`;
     $('#fb [data-act=next]').focus();
@@ -914,6 +935,7 @@ document.addEventListener('click', e => {
   else if (a === 'start') { const fromHome = document.body.dataset.view === 'home'; newRound(t.dataset.topic); say('empezar'); if (fromHome) { viewPlay(); const sh = $('#sheet'); sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); } else turnPage(viewPlay); }
   else if (a === 'topics') document.getElementById('temas').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   else if (a === 'key') press(t.dataset.k, t);
+  else if (a === 'cell') { if (R && !R.locked && R.cells) { R.cur = +t.dataset.i; sfx('tap'); refreshAnswer(); } }
   else if (a === 'check') { if (R.input) check(R.input); }
   else if (a === 'choose') {
     if (R.locked) return;
@@ -940,11 +962,25 @@ function press(k, btn) {
   if (!R || R.locked) return;
   if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 90); }
   sfx('tap');
-  if (k === 'del') R.input = R.p.layout === 'column' ? R.input.slice(1) : R.input.slice(0, -1);
+  if (R.cells) {
+    const c = R.cells;
+    if (k === 'del') { if (c[R.cur]) c[R.cur] = ''; else if (R.cur < c.length - 1) { R.cur++; c[R.cur] = ''; } }
+    else if (k === 'clr') { c.fill(''); R.cur = c.length - 1; }
+    else if (k === 'left') R.cur = Math.max(0, R.cur - 1);
+    else if (k === 'right') R.cur = Math.min(c.length - 1, R.cur + 1);
+    else {
+      c[R.cur] = k;
+      // siguiente casilla vacía hacia la izquierda; si ya no hay, hacia la derecha (por si escribe de izquierda a derecha)
+      let nx = -1;
+      for (let i = R.cur - 1; i >= 0; i--) if (!c[i]) { nx = i; break; }
+      if (nx < 0) for (let i = R.cur + 1; i < c.length; i++) if (!c[i]) { nx = i; break; }
+      if (nx >= 0) R.cur = nx;
+    }
+    refreshAnswer(); return;
+  }
+  if (k === 'del') R.input = R.input.slice(0, -1);
   else if (k === 'clr') R.input = '';
-  else if (R.input.length < 4) R.input = R.p.layout === 'column'
-    ? k + R.input                                   // en columna se escribe de derecha a izquierda: primero las unidades
-    : (R.input + k).replace(/^0+(?=\d)/, '');
+  else if (R.input.length < 4) R.input = (R.input + k).replace(/^0+(?=\d)/, '');
   refreshAnswer();
 }
 document.addEventListener('keydown', e => {
@@ -956,6 +992,8 @@ document.addEventListener('keydown', e => {
   }
   if (/^\d$/.test(e.key)) press(e.key, [...document.querySelectorAll('.key')].find(b => b.dataset.k === e.key));
   else if (e.key === 'Backspace') press('del');
+  else if (e.key === 'ArrowLeft' && R.cells) press('left');
+  else if (e.key === 'ArrowRight' && R.cells) press('right');
   else if (e.key === 'Enter' && R.input && !R.locked) { e.preventDefault(); check(R.input); }
 });
 

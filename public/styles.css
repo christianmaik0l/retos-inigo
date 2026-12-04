@@ -554,3 +554,12 @@ body[data-view="home"]::before{display:none}
 .ncard small a{color:inherit}
 .ncard.big .ncard__img{width:46%;flex:none;aspect-ratio:auto;min-height:320px}
 @media (max-width:760px){.ncard.big .ncard__img{width:auto;min-height:0;aspect-ratio:16/10}}
+
+/* casillas de la respuesta en columna */
+.cells{display:inline-flex;letter-spacing:0}
+.cell{position:relative;width:calc(1ch + var(--cell) * .9);height:1.1em;padding:0;margin:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;letter-spacing:0}
+.cell::before{content:"";position:absolute;left:-.16ch;width:1.32ch;top:.04em;bottom:.04em;border:3px dashed color-mix(in oklab,var(--marker) 40%,transparent);border-radius:12px;background:color-mix(in oklab,var(--marker) 5%,transparent);transition:border-color 150ms,background 150ms}
+.cell:hover::before{border-color:var(--marker)}
+.cell.on::before{border:4px solid var(--marker);background:color-mix(in oklab,var(--marker) 15%,white);box-shadow:0 0 0 4px color-mix(in oklab,var(--marker) 18%,transparent)}
+.cell span{position:relative;display:inline-block;width:1ch;text-align:center}
+.cell.on span:empty::after,.cell.on span:only-child:not(:empty){}
