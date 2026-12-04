@@ -497,3 +497,49 @@ body[data-view="home"]::before{display:none}
 .goalcard__rb .i{width:22px;height:22px;color:var(--verde)}
 .goalcard__rb b{font-family:var(--font-hand);font-weight:800;font-size:26px;color:var(--verde)}
 .goalcard__rb .muted{margin-left:auto;font-size:15px}
+
+/* terminar jornada */
+.endbtn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:16px;transition:transform 150ms var(--ease-out)}
+.endbtn:hover{transform:translateY(-2px)}
+.endbtn:active{transform:translateY(1px)}
+.endbtn .i{width:18px;height:18px}
+.jform{display:grid;gap:8px;max-width:640px}
+.jform label{font-family:var(--font-hand);font-weight:800;font-size:23px;margin-top:10px}
+.jform textarea{border-radius:14px;border:3px solid var(--grid-strong);background:#fff;padding:12px 14px;font-family:var(--font-hand);font-weight:600;font-size:21px;color:var(--ink);resize:vertical;min-height:76px}
+.jform textarea:focus{outline:none;border-color:var(--marker)}
+.jform .btn{justify-self:start;margin-top:6px}
+/* aviso de los viernes */
+.viernes{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:12px;background:#fff7d9;color:#5c4300;font-size:16px;font-weight:600;max-width:none}
+.viernes .i{width:20px;height:20px;color:#b07d00;flex:none}
+.viernes.hoy{background:var(--amarillo);color:var(--ink);font-weight:700}
+/* noticias */
+.news{padding:clamp(56px,8vw,104px) 0;background:#132235;color:#fff}
+.news .section__head p{color:rgb(255 255 255/.75)}
+.news h2{color:#fff}
+.ncats{display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 26px}
+.nchip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgb(255 255 255/.25);color:#fff;font-weight:700;font-size:16px;transition:background 150ms,border-color 150ms}
+.nchip:hover{border-color:#fff}
+.nchip.on{background:#fff;color:#132235;border-color:#fff}
+.ngrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ncard{display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;transition:transform 150ms var(--ease-out)}
+.ncard:hover{transform:translateY(-2px)}
+.ncard.big{grid-column:span 2;grid-row:span 2}
+.ncard__band{position:relative;display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--c);color:#fff;overflow:hidden}
+.ncard__band span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgb(255 255 255/.2)}
+.ncard__band .i{width:24px;height:24px;stroke:#fff}
+.ncard__band em{font-style:normal;font-weight:700;font-size:15px}
+.ncard.big .ncard__band{min-height:150px;align-items:flex-end;padding:20px 24px;background-image:linear-gradient(rgb(255 255 255/.1) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255/.1) 1px,transparent 1px);background-size:var(--cell) var(--cell)}
+.ncard.big .ncard__band span{width:64px;height:64px}
+.ncard.big .ncard__band .i{width:38px;height:38px}
+.ncard__body{display:flex;flex-direction:column;gap:10px;padding:18px 20px 20px;flex:1}
+.ncard h3{font-family:var(--font-hand);font-weight:800;font-size:22px;line-height:1.15;margin:0;text-wrap:balance}
+.ncard.big h3{font-size:clamp(28px,3vw,38px)}
+.ncard p{font-size:16px;line-height:1.5;margin:0}
+.ncard.big p{font-size:18px}
+.ndato{padding:10px 12px;border-radius:10px;background:color-mix(in oklab,var(--c) 10%,white)}
+.ncard small{margin-top:auto;color:var(--ink-soft);font-size:14px}
+@media (max-width:1000px){.ngrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.ngrid{grid-template-columns:1fr}.ncard.big{grid-column:auto;grid-row:auto}.endbtn span{display:none}.endbtn{width:44px;height:44px;padding:0;justify-content:center}}
+.ncard.big{grid-column:1/-1;grid-row:auto;flex-direction:row}
+.ncard.big .ncard__band{width:34%;min-height:auto;flex-direction:column;justify-content:flex-end;align-items:flex-start;flex:none}
+@media (max-width:760px){.ncard.big{flex-direction:column}.ncard.big .ncard__band{width:auto;min-height:120px}}

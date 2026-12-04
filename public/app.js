@@ -14,6 +14,12 @@ const ICONS = {
   check:'<path d="M20 6 9 17l-5-5"/>',
   again:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  flag:'<path d="M6 22V2.8a.8.8 0 0 1 1.17-.71l11.38 5.69a.8.8 0 0 1 0 1.44L6 15.5"/>',
+  orbit:'<path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/>',
+  ghost:'<path d="M15 10v1"/><path d="M7.528 20.472a1.6 1.6 0 012.277 0l1.057 1.056a1.6 1.6 0 002.276 0l1.057-1.056a1.6 1.6 0 012.277 0l1.114 1.114a1.4 1.4 0 002.414-1V10a8 8 0 00-16 0v10.586a1.4 1.4 0 002.414 1z"/><path d="M9 10v1"/>',
+  bone:'<path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z"/>',
+  storm:'<path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/>',
+  ufo:'<ellipse cx="12" cy="14" rx="10" ry="3.5"/><path d="M7 12.6a5 5 0 0 1 10 0"/><path d="M8 18.5 6.5 21.5"/><path d="M16 18.5l1.5 3"/><path d="M12 18v3.5"/>',
   bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
 };
 const icon = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -473,7 +479,7 @@ function setNote(html, lead) {
 function points() { return `<span class="chip" aria-label="${S.points} puntos">${icon('star')}<span id="pts">${fmt(S.points)}</span> pts</span>`; }
 function soundBtn() { return `<button class="iconbtn" data-act="sound" aria-label="${S.settings.sound ? 'Quitar sonido' : 'Poner sonido'}" aria-pressed="${S.settings.sound}">${icon(S.settings.sound ? 'vol' : 'mute')}</button>`; }
 function renderTools() {
-  $('#tools').innerHTML = `${points()}<button class="iconbtn" data-act="robux" aria-label="Mis Robux">${icon('gift')}</button>${soundBtn()}<button class="iconbtn" data-act="parent" aria-label="Zona de papás">${icon('lock')}</button>`;
+  $('#tools').innerHTML = `<button class="endbtn" data-act="jornada">${icon('flag')}<span>Terminar jornada</span></button>${points()}<button class="iconbtn" data-act="robux" aria-label="Mis Robux">${icon('gift')}</button>${soundBtn()}<button class="iconbtn" data-act="parent" aria-label="Zona de papás">${icon('lock')}</button>`;
 }
 const homeEl = $('#home'), deskEl = $('#desk');
 function show(view) {
@@ -484,12 +490,31 @@ function show(view) {
 }
 const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', ingles: 'dog = perro', mix: '+ − × ÷' };
 
+const isFriday = () => new Date().getDay() === 5;
+const fridayNote = () => `<p class="viernes ${isFriday() ? 'hoy' : ''}">${icon('gift')}<span>${isFriday() ? '¡Hoy es viernes! En la tarde o noche te entregan tus Robux.' : 'Los Robux se entregan los <b>viernes por la tarde o noche</b>.'}</span></p>`;
 function goalHTML() {
   const e = S.earned || 0, lvl = Math.floor(Math.sqrt(e / 50)) + 1, base = 50 * (lvl - 1) ** 2, next = 50 * lvl ** 2;
   const pct = Math.max(2, Math.min(100, (e - base) / (next - base) * 100));
   return `<div class="goalcard__row"><b>Nivel ${lvl}</b><small>Te faltan ${fmt(next - e)} puntos para el nivel ${lvl + 1}</small></div>
     <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance al siguiente nivel"><span style="width:calc(${pct}% - 6px)"></span></div>
-    <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>`;
+    <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>
+    ${fridayNote()}`;
+}
+const NCAT = {
+  todas: { n: 'Todas', c: 'var(--ink)' }, ciencia: { n: 'Ciencia', c: 'var(--azul)', i: 'orbit' }, ufos: { n: 'OVNIs', c: 'var(--turquesa)', i: 'ufo' },
+  fantasmas: { n: 'Fantasmas', c: '#5a6472', i: 'ghost' }, dinos: { n: 'Dinosaurios y fósiles', c: 'var(--naranja)', i: 'bone' }, clima: { n: 'Clima', c: 'var(--verde)', i: 'storm' },
+};
+let newsCat = 'todas', NEWS = null;
+async function renderNews() {
+  const g = $('#ngrid'); if (!g) return;
+  if (!NEWS) { try { NEWS = (await (await fetch('noticias.json', { cache: 'no-cache' })).json()).noticias || []; } catch { NEWS = []; } }
+  const list = NEWS.filter(n => newsCat === 'todas' || n.cat === newsCat);
+  if (!list.length) { g.innerHTML = '<p class="muted">Pronto habrá noticias aquí.</p>'; return; }
+  g.innerHTML = list.map((n, i) => { const c = NCAT[n.cat] || NCAT.ciencia; return `<article class="ncard ${i === 0 ? 'big' : ''}" style="--c:${c.c}">
+    <div class="ncard__band"><span>${icon(c.i || 'orbit', 'i')}</span><em>${escH(c.n)}</em></div>
+    <div class="ncard__body"><h3>${escH(n.titulo)}</h3><p>${escH(n.texto)}</p>
+      <p class="ndato"><b>Dato curioso:</b> ${escH(n.dato)}</p>
+      <small>${escH(n.fuente)} · ${escH(n.fecha)}</small></div></article>`; }).join('');
 }
 function viewHome() {
   show('home');
@@ -497,6 +522,7 @@ function viewHome() {
   document.body.classList.remove('win');
   const { ratePts, rateRobux } = S.settings;
   const pct = Math.min(100, S.points / ratePts * 100), left = Math.max(0, ratePts - S.points);
+  setTimeout(renderNews);
   homeEl.innerHTML = `
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__in">
@@ -523,6 +549,14 @@ function viewHome() {
     </ul></div>
   </section>
 
+  <section class="news" id="noticias" aria-labelledby="news-title">
+    <div class="section__in">
+      <div class="section__head"><h2 id="news-title">Noticias curiosas</h2>
+        <p>Lo más interesante de ciencia, OVNIs, fantasmas, dinosaurios y clima, explicado para ti.</p></div>
+      <div class="ncats" role="group" aria-label="Elegir tema de noticias">${Object.entries(NCAT).map(([k, c]) => `<button class="nchip ${k === newsCat ? 'on' : ''}" data-act="ncat" data-c="${k}" style="--c:${c.c}" aria-pressed="${k === newsCat}">${c.n}</button>`).join('')}</div>
+      <div class="ngrid" id="ngrid"><p class="muted">Cargando noticias…</p></div>
+    </div>
+  </section>
   <section class="section paper" id="temas" aria-labelledby="temas-title">
     <div class="section__in">
       <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
@@ -674,7 +708,8 @@ function correct() {
   confetti();
   setTimeout(advance, reduced ? 900 : 1500);
 }
-function addPoints(n) { S.points += n; S.earned += n; S.robux = (S.robux || 0) + n * S.settings.rateRobux / S.settings.ratePts; save(); const el = $('#pts'); if (el) el.textContent = fmt(S.points); }
+function today() { const d = new Date(); const k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; if (!S.day || S.day.date !== k) S.day = { date: k, pts: 0, rounds: 0 }; return S.day; }
+function addPoints(n) { today().pts += n; S.points += n; S.earned += n; S.robux = (S.robux || 0) + n * S.settings.rateRobux / S.settings.ratePts; save(); const el = $('#pts'); if (el) el.textContent = fmt(S.points); }
 
 function advance() {
   document.body.classList.remove('win');
@@ -698,7 +733,7 @@ function turnPage(render) {
 function confetti() {
   if (reduced) return;
   const b = $('#burst'), cols = ['var(--azul)', 'var(--verde)', 'var(--naranja)', 'var(--rosa)', 'var(--amarillo)'];
-  const r = $('#problem').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const r = ($('#problem') || $('#main') || document.body).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let h = '';
   for (let i = 0; i < 46; i++) {
     const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 320;
@@ -711,7 +746,7 @@ function finishRound() {
   const ok = R.results.filter(x => x === 'ok' || x === 'meh').length;
   let bonus = 10; if (R.firstTry === R.total) bonus += 20;
   addPoints(bonus); R.earned += bonus;
-  S.rounds++;
+  S.rounds++; today().rounds++;
   track('fin', { tema: TOPICS[R.topic].name, aciertos: ok, primera: R.firstTry, ganados: R.earned + 0 });
   let levelMsg = '';
   const lv = t => {
@@ -753,7 +788,50 @@ function viewRobux() {
       <div class="stat"><b>${fmt(S.points)}</b><span>puntos</span></div>
     </div>
     <p class="muted">Cada reto que resuelves suma Robux. Papá y mamá ven tu total en su panel y te los compran.</p>
+    ${fridayNote()}
   </div>`;
+}
+
+/* ---------------- terminar jornada ---------------- */
+function viewJornada(done) {
+  show('jornada'); R = null;
+  const d = today();
+  if (done) {
+    setNote('¡Hasta la próxima! Descansa, te lo ganaste.', 'Jornada guardada');
+    main.innerHTML = `<div class="view"><div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+      <h2>¡Jornada guardada, Iñigo!</h2>
+      <div class="stats"><div class="stat"><b>${fmt(d.pts)}</b><span>puntos hoy</span></div><div class="stat"><b>${d.rounds}</b><span>rondas hoy</span></div><div class="stat"><b>${fmt(Math.floor(S.robux || 0))}</b><span>Robux ganados</span></div></div>
+      <p class="muted" style="margin-bottom:22px">Tu progreso quedó guardado. Gracias por escribir: te ganaste 15 puntos extra.</p>
+      ${fridayNote()}
+      <div class="row-actions" style="margin-top:22px"><button class="btn" data-act="home">${icon('back')} Volver al inicio</button></div></div>`;
+    return;
+  }
+  setNote('Escribe con tus palabras. No hay respuestas buenas o malas.', 'Antes de irte');
+  main.innerHTML = `<div class="view"><div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>Terminar jornada</h2>
+    <p class="muted" style="margin:10px 0 22px">Hoy llevas <b>${fmt(d.pts)} puntos</b> en <b>${d.rounds} ${d.rounds === 1 ? 'ronda' : 'rondas'}</b>. Escribe una oración en cada pregunta y guardamos tu progreso.</p>
+    <form id="jForm" class="jform" autocomplete="off">
+      <label for="j1">¿Cuál fue el reto más difícil esta vez?</label>
+      <textarea id="j1" maxlength="200" rows="2" placeholder="El más difícil fue…"></textarea>
+      <label for="j2">¿Cuál reto se te hizo más sencillo?</label>
+      <textarea id="j2" maxlength="200" rows="2" placeholder="El más fácil fue…"></textarea>
+      <label for="j3">¿De qué estás agradecido hoy?</label>
+      <textarea id="j3" maxlength="200" rows="2" placeholder="Hoy estoy agradecido por…"></textarea>
+      <p class="err" id="jerr"></p>
+      <button class="btn" type="submit">${icon('flag')} Guardar y terminar</button>
+    </form></div>`;
+  $('#j1').focus();
+  $('#jForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = ['#j1', '#j2', '#j3'].map(id => $(id).value.trim());
+    const bad = v.findIndex(x => x.split(/\s+/).filter(Boolean).length < 3);
+    if (bad >= 0) { $('#jerr').textContent = 'Escribe una oración completa, de por lo menos tres palabras, en cada pregunta.'; $(['#j1', '#j2', '#j3'][bad]).focus(); return; }
+    track('jornada', { dificil: v[0], facil: v[1], gracias: v[2], ptsHoy: d.pts, rondasHoy: d.rounds });
+    addPoints(15);
+    clearTimeout(window.__pushT); syncCloud(true);
+    sfx('fanfare'); confetti();
+    viewJornada(true);
+  });
 }
 
 /* ---------------- zona de papás ---------------- */
@@ -843,6 +921,8 @@ document.addEventListener('click', e => {
   else if (a === 'next') { R.locked = true; document.body.classList.remove('win'); advance(); }
   else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
   else if (a === 'robux') viewRobux();
+  else if (a === 'jornada') viewJornada();
+  else if (a === 'ncat') { newsCat = t.dataset.c; document.querySelectorAll('.nchip').forEach(b => { const on = b.dataset.c === newsCat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); renderNews(); }
   else if (a === 'parent') viewParent();
   else if (a === 'lock') { unlocked = false; viewHome(); }
   else if (a === 'adddato') { readDatos(); S.settings.datos.push({ q: '', a: '' }); save(); viewParent(); setTimeout(() => { const l = [...document.querySelectorAll('[data-dq]')].pop(); l && l.focus(); }); }
