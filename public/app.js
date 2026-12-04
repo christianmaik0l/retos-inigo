@@ -247,7 +247,8 @@ function multHints(a, b) {
 }
 function genMult(L) {
   if (L === 3) {
-    const a = rnd(12, 49), b = rnd(2, 6), t = Math.floor(a / 10) * 10, u = a % 10;
+    let a = rnd(12, 49); if (a % 10 === 0) a += rnd(1, 9);
+    const b = rnd(2, 6), t = Math.floor(a / 10) * 10, u = a % 10;
     return { topic: 'mult', layout: 'inline', op: '×', a, b, answer: a * b,
       hints: [`Rompe el <b>${a}</b> en dos pedazos fáciles: <b>${t}</b> y <b>${u}</b>.`, `Calcula <b>${t} × ${b}</b> y <b>${u} × ${b}</b>, y luego suma los dos resultados.`],
       solution: `${t} × ${b} = ${t * b}, ${u} × ${b} = ${u * b}, y ${t * b} + ${u * b} = <b>${a * b}</b>` };
