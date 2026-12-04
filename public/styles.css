@@ -13,6 +13,7 @@
   --verde:#14975a;
   --naranja:#f07a12;
   --rosa:#e23d86;
+  --turquesa:#0b8793;
   --amarillo:#ffd84d;
   --marker:var(--azul);
   --desk-base:#e4e8ee;
@@ -484,3 +485,10 @@ body[data-view="home"]::before{display:none}
 .board.one>*{min-width:0}
 .txtans{width:100%}
 .txtans input{min-width:0;width:100%}
+
+/* inglés */
+.listen{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 22px;border-radius:999px;background:#fff;border:3px solid var(--marker);color:var(--ink);font-weight:700;font-size:20px;transition:transform 150ms var(--ease-out)}
+.listen:hover{transform:translateY(-2px)}
+.listen:active{transform:translateY(1px)}
+.choice{font-size:clamp(24px,2.6vw,34px)}
+@media (max-width:760px){.problem .figure{width:min(170px,45vw)!important}}

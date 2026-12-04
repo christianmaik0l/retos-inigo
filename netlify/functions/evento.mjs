@@ -24,6 +24,7 @@ export default async (req) => {
 
   const estado = (await store.get('estado', { type: 'json' })) || {};
   Object.assign(estado, { visto: now, vista: ev.vista ?? estado.vista, puntos: ev.puntos ?? estado.puntos });
+  if (ev.rp) estado.rp = ev.rp; if (ev.rr) estado.rr = ev.rr;
   if (ev.t === 'ronda') Object.assign(estado, { tema: ev.tema, nivel: ev.nivel, hoja: 1, rondaDesde: now, aciertos: 0 });
   if (ev.t === 'respuesta') { estado.hoja = ev.hoja; if (ev.ok) estado.aciertos = (estado.aciertos || 0) + 1; }
   if (ev.t === 'fin' || ev.t === 'salir') Object.assign(estado, { tema: null, hoja: null });

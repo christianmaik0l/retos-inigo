@@ -22,7 +22,7 @@ const icon = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidde
 const KEY = 'inigo-cuaderno-v1';
 const DEFAULT = {
   points: 0, earned: 0, rounds: 0, markerIdx: 0,
-  levels: { suma: 1, mult: 1, div: 1, prob: 1 },
+  levels: { suma: 1, mult: 1, div: 1, prob: 1, ingles: 1 },
   vales: [],
   settings: { ratePts: 100, rateRobux: 80, pin: null, sound: true, voice: true, tts: true, datos: [
     { q: '¿En dónde vives?', a: 'Tijuana' },
@@ -57,7 +57,7 @@ const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const LIVE = /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
 function track(t, data = {}) {
   if (!LIVE) return;
-  const body = JSON.stringify({ t, vista: document.body.dataset.view, puntos: S.points, ...data });
+  const body = JSON.stringify({ t, vista: document.body.dataset.view, puntos: S.points, rp: S.settings.ratePts, rr: S.settings.rateRobux, ...data });
   try {
     if (t === 'pulso' && document.visibilityState !== 'visible' && navigator.sendBeacon) navigator.sendBeacon('/api/evento', new Blob([body], { type: 'application/json' }));
     else fetch('/api/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
@@ -322,6 +322,79 @@ function genFraccion(L) {
     hints: ['Abajo va en cuántas partes <b>iguales</b> está dividida la figura. Arriba, cuántas partes están <b>pintadas</b>.', 'Cuenta despacio con el dedo: primero todas las partes, luego solo las de color.'],
     solution: `Hay ${d} partes y ${n} pintada${n > 1 ? 's' : ''}: <b>${right}</b>` };
 }
+
+/* ---------------- inglés ---------------- */
+// [inglés, español, cómo se pronuncia]
+const VOCAB = {
+  Colores: [['red', 'rojo', 'red'], ['blue', 'azul', 'blu'], ['green', 'verde', 'grin'], ['yellow', 'amarillo', 'yélou'], ['orange', 'naranja', 'óranch'], ['pink', 'rosa', 'pink'], ['black', 'negro', 'blak'], ['white', 'blanco', 'uáit'], ['brown', 'café', 'bráun'], ['gray', 'gris', 'grei']],
+  'Números': [['one', 'uno', 'uan'], ['two', 'dos', 'tu'], ['three', 'tres', 'zri'], ['four', 'cuatro', 'for'], ['five', 'cinco', 'fáiv'], ['six', 'seis', 'six'], ['seven', 'siete', 'séven'], ['eight', 'ocho', 'éit'], ['nine', 'nueve', 'náin'], ['ten', 'diez', 'ten'], ['eleven', 'once', 'iléven'], ['twelve', 'doce', 'tuélv']],
+  Animales: [['dog', 'perro', 'dog'], ['cat', 'gato', 'kat'], ['bird', 'pájaro', 'berd'], ['fish', 'pez', 'fish'], ['horse', 'caballo', 'jors'], ['cow', 'vaca', 'káu'], ['pig', 'cerdo', 'pig'], ['duck', 'pato', 'dak'], ['rabbit', 'conejo', 'rábit'], ['lion', 'león', 'láion'], ['monkey', 'mono', 'mánki'], ['bear', 'oso', 'ber'], ['frog', 'rana', 'frog'], ['mouse', 'ratón', 'máus']],
+  Familia: [['mom', 'mamá', 'mom'], ['dad', 'papá', 'dad'], ['brother', 'hermano', 'bróder'], ['sister', 'hermana', 'síster'], ['grandma', 'abuela', 'granma'], ['grandpa', 'abuelo', 'granpa'], ['baby', 'bebé', 'béibi'], ['family', 'familia', 'fámili']],
+  Cuerpo: [['head', 'cabeza', 'jed'], ['eyes', 'ojos', 'áis'], ['nose', 'nariz', 'nóus'], ['mouth', 'boca', 'máuz'], ['ears', 'orejas', 'íers'], ['hands', 'manos', 'jands'], ['feet', 'pies', 'fit'], ['hair', 'cabello', 'jer']],
+  Comida: [['apple', 'manzana', 'ápol'], ['banana', 'plátano', 'banána'], ['milk', 'leche', 'milk'], ['water', 'agua', 'uóter'], ['bread', 'pan', 'bred'], ['egg', 'huevo', 'eg'], ['cheese', 'queso', 'chíis'], ['cookie', 'galleta', 'kúki']],
+  Escuela: [['book', 'libro', 'buk'], ['pencil', 'lápiz', 'pénsil'], ['school', 'escuela', 'skul'], ['teacher', 'maestra', 'tícher'], ['friend', 'amigo', 'frend'], ['backpack', 'mochila', 'bákpak'], ['desk', 'pupitre', 'desk']],
+  'Días': [['Monday', 'lunes', 'mándei'], ['Tuesday', 'martes', 'tiúsdei'], ['Wednesday', 'miércoles', 'uénsdei'], ['Thursday', 'jueves', 'zérsdei'], ['Friday', 'viernes', 'fráidei'], ['Saturday', 'sábado', 'sáturdei'], ['Sunday', 'domingo', 'sándei']],
+  Frases: [['Good morning', 'Buenos días', 'gud mórning'], ['Good night', 'Buenas noches', 'gud náit'], ['Thank you', 'Gracias', 'zank iú'], ['Please', 'Por favor', 'plis'], ['Hello', 'Hola', 'jelóu'], ['Goodbye', 'Adiós', 'gud bái'], ['How are you?', '¿Cómo estás?', 'jáu ar iú'], ['I am fine', 'Estoy bien', 'ái am fáin'], ["I'm sorry", 'Lo siento', 'áim sóri'], ['I love you', 'Te quiero', 'ái lov iú']],
+};
+const CAT_ES = { Colores: 'un color', 'Números': 'un número', Animales: 'un animal', Familia: 'alguien de la familia', Cuerpo: 'una parte del cuerpo', Comida: 'algo de comer', Escuela: 'algo de la escuela', 'Días': 'un día de la semana', Frases: 'una frase' };
+const SWATCH = { red: '#e0312b', blue: '#1d6fe0', green: '#14975a', yellow: '#ffd23f', orange: '#f07a12', pink: '#f28cc0', black: '#1f2b38', white: '#ffffff', brown: '#8a5a2b', gray: '#9aa5b1' };
+const CATS = { 1: ['Colores', 'Números', 'Animales'], 2: ['Colores', 'Números', 'Animales', 'Familia', 'Cuerpo', 'Comida', 'Escuela', 'Días'], 3: ['Familia', 'Cuerpo', 'Comida', 'Escuela', 'Días', 'Animales', 'Frases'] };
+const canSpeak = () => 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => v.lang.startsWith('en'));
+function speakEn(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .82;
+  const v = speechSynthesis.getVoices().find(v => v.lang === 'en-US') || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+const listenBtn = w => `<button type="button" class="listen" data-act="listen" data-w="${escH(w)}">${icon('vol')} Escuchar</button>`;
+function genIngles(L) {
+  const cat = pick(CATS[L] || CATS[1]);
+  const words = VOCAB[cat], [en, es, pr] = pick(words);
+  const others = n => shuffle(words.filter(w => w[0] !== en)).slice(0, n);
+  const kinds = ['es-en', 'en-es'];
+  if (cat === 'Colores') kinds.push('color', 'color');
+  if (cat === 'Números' && VOCAB['Números'].findIndex(w => w[0] === en) < 10) kinds.push('count', 'count');
+  if (L >= 2 && canSpeak()) kinds.push('listen');
+  if (L >= 3 && cat !== 'Frases') kinds.push('write', 'write');
+  const kind = pick(kinds);
+  const sub = `Inglés · ${cat}`;
+  const sol = `«${es}» en inglés es <b>${en}</b>. Se dice «${pr}».`;
+  const firstEn = `Empieza con la letra <b>${en[0].toUpperCase()}</b> y se dice más o menos «${pr}».`;
+  const base = { sub, speak: en, solution: sol };
+  if (kind === 'write') {
+    return { ...base, layout: 'text', label: 'Inglés', ask: `Escribe en inglés: «${es}»`, answer: en, accepts: [norm(en)],
+      hints: [`Es ${CAT_ES[cat]}. ${firstEn}`, `Tiene ${en.length} letras: <b>${escH(en.slice(0, 2))}</b>…`] };
+  }
+  if (kind === 'en-es' || kind === 'listen') {
+    const choices = shuffle([es, ...others(3).map(w => w[1])]);
+    return { ...base, layout: 'figure', answer: es, choices,
+      ask: kind === 'listen' ? 'Escucha y elige qué significa:' : `¿Qué significa «${en}»?`,
+      figure: listenBtn(en), autoplay: kind === 'listen',
+      hints: [`Es ${CAT_ES[cat]}. Escúchala otra vez con el botón.`, `En español empieza con <b>${es[0].toUpperCase()}</b>.`] };
+  }
+  if (kind === 'color') {
+    const ink = en === 'white' ? '#c3ccd6' : 'none';
+    return { ...base, layout: 'figure', answer: en, choices: shuffle([en, ...others(3).map(w => w[0])]),
+      ask: 'What color is this? ¿De qué color es?',
+      figure: `<svg class="figure" viewBox="0 0 200 200" role="img" aria-label="Un círculo de color"><circle cx="100" cy="100" r="84" fill="${SWATCH[en]}" stroke="${ink === 'none' ? '#1f2b38' : ink}" stroke-width="4"/></svg>`,
+      hints: [`Primero piensa cómo se llama en español. Luego búscalo en inglés.`, `Es <b>${es}</b>. ${firstEn}`] };
+  }
+  if (kind === 'count') {
+    const n = VOCAB['Números'].findIndex(w => w[0] === en) + 1;
+    let dots = '';
+    for (let i = 0; i < n; i++) dots += `<circle cx="${30 + (i % 5) * 46}" cy="${40 + Math.floor(i / 5) * 56}" r="18" fill="var(--marker)"/>`;
+    return { ...base, layout: 'figure', answer: en, choices: shuffle([en, ...others(3).map(w => w[0])]),
+      ask: 'How many? ¿Cuántas bolitas hay?',
+      figure: `<svg class="figure" style="width:min(300px,75vw)" viewBox="0 0 240 ${n > 5 ? 130 : 80}" role="img" aria-label="Bolitas para contar">${dots}</svg>`,
+      hints: ['Primero cuéntalas en español, despacio, con el dedo.', `Son ${n}. En inglés empieza con <b>${en[0].toUpperCase()}</b>.`] };
+  }
+  return { ...base, layout: 'figure', answer: en, choices: shuffle([en, ...others(3).map(w => w[0])]),
+    ask: `¿Cómo se dice «${es}» en inglés?`, figure: '',
+    hints: [`Es ${CAT_ES[cat]}. Toca las opciones en voz alta y piensa cuál suena conocida.`, firstEn] };
+}
+
 function genProb(L) {
   const p = pick([genDinero, genHistoria, genReloj, genFraccion])(L);
   p.topic = 'prob'; p.layout ||= 'story';
@@ -333,6 +406,7 @@ const TOPICS = {
   div: { name: 'División', sub: 'Repartos exactos', sym: '÷', c: 'var(--naranja)', gen: genDiv },
   prob: { name: 'Problemas', sub: 'Dinero, reloj, fracciones y Luna', sym: '?', c: 'var(--rosa)', gen: genProb },
   mix: { name: 'Reto sorpresa', sub: 'Un poco de todo', sym: '+×', c: 'var(--ink)', gen: null },
+  ingles: { name: 'Inglés', sub: 'Colores, números, animales, familia y frases', sym: 'Aa', c: 'var(--turquesa)', gen: genIngles },
   datos: { name: 'Mis datos', sub: 'Dónde vives, tus papás, tu escuela', sym: '?', c: 'var(--rosa)', gen: null },
 };
 
@@ -344,7 +418,7 @@ function genDato({ q, a }) {
   const opts = a.split('/').map(x => x.trim()).filter(Boolean), main = opts[0];
   const words = main.split(/\s+/), letters = main.replace(/\s/g, '').length;
   return {
-    layout: 'text', ask: q, answer: main, accepts: opts.map(norm),
+    layout: 'text', priv: true, label: 'Mis datos', ask: q, answer: main, accepts: opts.map(norm),
     hints: [
       `Empieza con <b>${escH(main[0].toUpperCase())}</b> y tiene ${words.length === 1 ? `${letters} ${/^\d+$/.test(main) ? 'números' : 'letras'}` : `${words.length} palabras`}.`,
       words.length > 1 ? `La primera palabra es <b>${escH(words[0])}</b>. ¿Cómo sigue?` : `Así empieza: <b>${escH(main.slice(0, Math.ceil(main.length / 2)))}…</b>`,
@@ -382,7 +456,7 @@ function show(view) {
   homeEl.hidden = !home; deskEl.hidden = home;
   window.scrollTo({ top: 0 });
 }
-const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', mix: '+ − × ÷' };
+const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', ingles: 'dog = perro', mix: '+ − × ÷' };
 
 function viewHome() {
   show('home');
@@ -423,7 +497,7 @@ function viewHome() {
     <div class="section__in">
       <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
         <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
-      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' ? 'wide' : ''}">
+      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' || k === 'ingles' ? 'wide' : ''}">
         <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
           <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
           <span class="tcard__body">
@@ -475,9 +549,10 @@ function problemHTML() {
   }
   if (p.layout === 'inline') return `<p class="ask">¿Cuánto es?</p><div class="expr" role="math"><span>${p.a}</span><span class="op">${p.op}</span><span>${p.b}</span><span class="op">=</span>${answerCell()}</div>`;
   if (p.layout === 'story') return `<p class="story">${p.story}</p><div class="expr" style="font-size:clamp(48px,6vw,80px)">${/\$/.test(p.story) ? '<span class="op">$</span>' : ''}${answerCell()}</div>`;
-  if (p.layout === 'text') return `<p class="ask">Mis datos</p><p class="story">${escH(p.ask)}</p>
+  if (p.layout === 'text') return `<p class="ask">${p.label || ''}</p><p class="story">${escH(p.ask)}</p>
     <form class="txtans" id="txtForm" autocomplete="off"><input id="txt" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Tu respuesta" placeholder="Escribe aquí">
     <button class="btn" type="submit">${icon('check')} Comprobar</button></form>`;
+  if (p.sub) return `<p class="ask">Inglés</p><p class="story">${p.ask}</p>${p.figure}`;
   return `<p class="ask">${p.ask}</p>${p.figure}`;
 }
 function viewPlay() {
@@ -500,7 +575,8 @@ function viewPlay() {
     f.addEventListener('submit', e => { e.preventDefault(); if (inp.value.trim() && !R.locked) check(inp.value); });
     setTimeout(() => inp.focus(), 50);
   }
-  if (R.i === 0 && R.attempts === 0 && text) setNote('Si algún día te pierdes, estos datos te ayudan a regresar a casa.', '¿Te lo sabes?');
+  if (p.autoplay) setTimeout(() => speakEn(p.speak), 700);
+  if (R.i === 0 && R.attempts === 0 && R.topic === 'datos') setNote('Si algún día te pierdes, estos datos te ayudan a regresar a casa.', '¿Te lo sabes?');
   else if (R.i === 0 && R.attempts === 0) setNote('Lee el reto con calma. Si te equivocas, aquí te escribo cómo pensarlo.', '¡A concentrarse!');
   else setNote('');
 }
@@ -517,10 +593,10 @@ const PRAISE = ['¡Excelente!', '¡Bien pensado!', '¡Eso, Iñigo!', '¡Crack!',
 function check(value) {
   if (R.locked) return;
   const p = R.p;
-  const priv = p.layout === 'text';
-  const ok = priv ? p.accepts.includes(norm(value)) : p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
+  const priv = !!p.priv;
+  const ok = p.layout === 'text' ? p.accepts.includes(norm(value)) : p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
   // los datos personales no salen del dispositivo: al panel solo va la pregunta y si acertó
-  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), dio: priv ? undefined : String(value), correcta: priv ? undefined : String(p.answer), ok, intento: R.attempts + 1 });
+  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), sub: p.sub, dio: priv ? undefined : String(value), correcta: priv ? undefined : String(p.answer), ok, intento: R.attempts + 1 });
   if (ok) return correct();
   R.attempts++;
   const prob = $('#problem'); prob.classList.remove('shake'); void prob.offsetWidth; prob.classList.add('shake');
@@ -531,16 +607,16 @@ function check(value) {
     setNote(p.hints[R.attempts - 1], pick(ENCOURAGE));
     say('intenta');
     R.input = ''; refreshAnswer();
-    if (priv) { $('#txt').value = ''; $('#txt').focus(); }
+    if (p.layout === 'text') { $('#txt').value = ''; $('#txt').focus(); }
   } else {
     R.locked = true;
-    track('solucion', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), correcta: priv ? undefined : String(p.answer) });
+    track('solucion', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), sub: p.sub, correcta: priv ? undefined : String(p.answer) });
     $('#fb').textContent = '';
-    setNote(`${p.solution}<br><br>La próxima te sale. ¡Sigue!`, priv ? 'La respuesta es:' : 'Mira cómo se resuelve:');
-    say('solucion');
+    setNote(`${p.solution}<br><br>La próxima te sale. ¡Sigue!`, p.layout === 'text' || p.speak ? 'La respuesta es:' : 'Mira cómo se resuelve:');
+    if (p.speak) setTimeout(() => speakEn(p.speak), 300); else say('solucion');
     R.results[R.i] = 'miss'; R.streak = 0;
     if (p.layout === 'figure') document.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.dataset.v === p.answer) b.classList.add('picked'); });
-    else if (priv) { $('#txt').value = p.answer; $('#txt').disabled = true; $('#txtForm button').disabled = true; }
+    else if (p.layout === 'text') { $('#txt').value = p.answer; $('#txt').disabled = true; $('#txtForm button').disabled = true; }
     else { R.input = String(p.answer); refreshAnswer(); $('#go').disabled = true; }
     $('#fb').innerHTML = `<button class="btn" data-act="next" style="margin-top:8px">Siguiente hoja</button>`;
     $('#fb [data-act=next]').focus();
@@ -754,6 +830,7 @@ document.addEventListener('click', e => {
     if (t.dataset.v !== R.p.answer) t.classList.add('wrong'), (t.disabled = true);
     check(t.dataset.v);
   }
+  else if (a === 'listen') speakEn(t.dataset.w);
   else if (a === 'next') { R.locked = true; document.body.classList.remove('win'); advance(); }
   else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
   else if (a === 'robux') viewRobux();
