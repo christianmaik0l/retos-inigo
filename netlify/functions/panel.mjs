@@ -23,14 +23,29 @@ export default async (req) => {
       await store.setJSON('vales', v);
       return Response.json({ ok: true });
     }
+    if (body.accion === 'pago') {
+      const r = Math.round(+body.robux);
+      if (!(r > 0 && r < 1e6)) return Response.json({ error: 'Cantidad inválida' }, { status: 400 });
+      const pagos = (await store.get('pagos', { type: 'json' })) || [];
+      pagos.push({ robux: r, at: Date.now() }); await store.setJSON('pagos', pagos);
+      return Response.json({ ok: true });
+    }
+    if (body.accion === 'config') {
+      const rp = Math.round(+body.rp), rr = Math.round(+body.rr);
+      if (!(rp >= 10 && rr >= 1)) return Response.json({ error: 'Revisa los números' }, { status: 400 });
+      await store.setJSON('config', { rp, rr });
+      return Response.json({ ok: true });
+    }
     if (body.accion === 'borrar') { await store.setJSON('eventos', []); return Response.json({ ok: true }); }
     return Response.json({ error: 'Acción desconocida' }, { status: 400 });
   }
 
-  const [estado, eventos, vales] = await Promise.all([
+  const [estado, eventos, vales, progreso, config, pagos] = await Promise.all([
     store.get('estado', { type: 'json' }), store.get('eventos', { type: 'json' }), store.get('vales', { type: 'json' }),
+    store.get('progreso', { type: 'json' }), store.get('config', { type: 'json' }), store.get('pagos', { type: 'json' }),
   ]);
-  return Response.json({ ahora: Date.now(), estado: estado || {}, eventos: eventos || [], vales: vales || [] });
+  return Response.json({ ahora: Date.now(), estado: estado || {}, eventos: eventos || [], vales: vales || [],
+    progreso: progreso || {}, config: config || { rp: 100, rr: 80 }, pagos: pagos || [] });
 };
 
 export const config = { path: '/api/panel' };

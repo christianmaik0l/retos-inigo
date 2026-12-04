@@ -45,11 +45,20 @@ let S;
 try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEFAULT.settings, S.settings); S.levels = Object.assign({}, DEFAULT.levels, S.levels); }
 catch { S = structuredClone(DEFAULT); }
 if (!S.settings.pin) S.settings.pin = '4827';
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const save = () => { saveLocal(); schedulePush(); };
+// cada cambio se sube a la nube (unos segundos después) para que el progreso sea el mismo en cualquier dispositivo
+function schedulePush() { if (!window.__inigoReady) return; clearTimeout(window.__pushT); window.__pushT = setTimeout(() => syncCloud(true), 1500); }
 if (!S.settings.rate2) { if (S.settings.ratePts === 1000) S.settings.ratePts = 100; S.settings.rate2 = true; save(); }
 // Reinicio de progreso pedido por los papás: subir este número borra puntos, niveles y vales (no la configuración).
 const RESET_VERSION = 1;
 if (S.resetV !== RESET_VERSION) { const keep = S.settings; S = structuredClone(DEFAULT); S.settings = keep; S.resetV = RESET_VERSION; save(); }
+// Robux: se acumulan con cada punto ganado (ya no hay vales). Migración desde los vales anteriores.
+if (typeof S.robux !== 'number') {
+  S.robux = S.points * S.settings.rateRobux / S.settings.ratePts + (S.vales || []).reduce((a, v) => a + (+v.robux || 0), 0);
+  S.robuxPaid = (S.vales || []).filter(v => v.paid).reduce((a, v) => a + (+v.robux || 0), 0);
+  saveLocal();
+}
 const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -63,14 +72,31 @@ function track(t, data = {}) {
     else fetch('/api/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
   } catch {}
 }
-async function syncPagados() {
-  if (!LIVE || !S.vales.some(v => !v.paid)) return;
+const EPOCH = 1;
+const NUMS = ['points', 'earned', 'rounds', 'robux'];
+async function syncCloud(push) {
+  if (!LIVE) return;
   try {
-    const paid = await (await fetch('/api/pagados', { cache: 'no-store' })).json();
+    const prog = { epoch: EPOCH, points: S.points, earned: S.earned, rounds: S.rounds, robux: S.robux, levels: S.levels };
+    const r = await fetch('/api/progreso', push
+      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ progreso: prog }), keepalive: true }
+      : { cache: 'no-store' });
+    const d = await r.json(), p = d.progreso || {};
     let changed = false;
-    for (const v of S.vales) if (!v.paid && paid.includes(v.code)) { v.paid = true; changed = true; }
-    if (changed) { save(); if (document.body.dataset.view === 'robux') viewRobux(); }
+    if (p.epoch === EPOCH) {
+      for (const k of NUMS) if ((p[k] || 0) > (S[k] || 0)) { S[k] = p[k]; changed = true; }
+      for (const [k, v] of Object.entries(p.levels || {})) if (v > (S.levels[k] || 1)) { S.levels[k] = v; changed = true; }
+    }
+    if (d.config && (S.settings.ratePts !== d.config.rp || S.settings.rateRobux !== d.config.rr)) { S.settings.ratePts = d.config.rp; S.settings.rateRobux = d.config.rr; changed = true; }
+    if (typeof d.pagado === 'number' && d.pagado !== S.robuxPaid) { S.robuxPaid = d.pagado; changed = true; }
+    if (changed) { saveLocal(); refreshCounters(); }
+    if (!push && NUMS.some(k => (S[k] || 0) > (p[k] || 0))) syncCloud(true);
   } catch {}
+}
+function refreshCounters() {
+  const el = $('#pts'); if (el) el.textContent = fmt(S.points);
+  const g = $('#goal'); if (g) g.innerHTML = goalHTML();
+  if (document.body.dataset.view === 'robux') viewRobux();
 }
 const opText = p => p.layout === 'column' || p.layout === 'inline' ? `${p.a} ${p.op} ${p.b}` : (p.story || p.ask || '').replace(/<[^>]+>/g, '');
 
@@ -458,6 +484,13 @@ function show(view) {
 }
 const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', ingles: 'dog = perro', mix: '+ − × ÷' };
 
+function goalHTML() {
+  const e = S.earned || 0, lvl = Math.floor(Math.sqrt(e / 50)) + 1, base = 50 * (lvl - 1) ** 2, next = 50 * lvl ** 2;
+  const pct = Math.max(2, Math.min(100, (e - base) / (next - base) * 100));
+  return `<div class="goalcard__row"><b>Nivel ${lvl}</b><small>Te faltan ${fmt(next - e)} puntos para el nivel ${lvl + 1}</small></div>
+    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance al siguiente nivel"><span style="width:calc(${pct}% - 6px)"></span></div>
+    <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>`;
+}
 function viewHome() {
   show('home');
   setTimeout(calmVideos);
@@ -469,15 +502,12 @@ function viewHome() {
     <div class="hero__in">
       <div>
         <h1 id="hero-title"><span class="ln" data-e style="--d:0">Los retos</span><span class="ln" data-e style="--d:120">de <span class="hl">Iñigo</span></span></h1>
-        <p class="hero__lead" data-e style="--d:280">Matemáticas de 3° con Luna. Cada reto que resuelves suma puntos, y cada ${fmt(ratePts)} puntos son ${rateRobux} Robux.</p>
+        <p class="hero__lead" data-e style="--d:280">Matemáticas de 3° e inglés con Luna. Cada reto que resuelves te da puntos y Robux.</p>
         <div class="hero__cta" data-e style="--d:400">
           <button class="btn light" data-act="topics">Elegir un reto ${icon('arrow')}</button>
           <button class="btn line" data-act="start" data-topic="mix">Reto sorpresa</button>
         </div>
-        <div class="goalcard" data-e style="--d:520">
-          <div class="goalcard__row"><b>${fmt(S.points)} pts</b><small>${left ? `Te faltan ${fmt(left)} para ${rateRobux} Robux` : `¡Ya puedes canjear ${rateRobux} Robux!`}</small></div>
-          <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance hacia los Robux"><span style="width:calc(${pct}% - 6px)"></span></div>
-        </div>
+        <div class="goalcard" id="goal" data-e style="--d:520">${goalHTML()}</div>
       </div>
       <div class="hero__art" data-e style="--d:150">
         <figure class="frame" style="margin:0"><video class="luna-vid" src="assets/luna/luna-animada.mp4" poster="assets/luna/luna-animada.jpg" autoplay muted loop playsinline preload="auto" aria-label="Luna, la perrita de Iñigo, animada" width="640" height="640"></video><figcaption>Luna</figcaption></figure>
@@ -644,7 +674,7 @@ function correct() {
   confetti();
   setTimeout(advance, reduced ? 900 : 1500);
 }
-function addPoints(n) { S.points += n; S.earned += n; save(); const el = $('#pts'); if (el) el.textContent = fmt(S.points); }
+function addPoints(n) { S.points += n; S.earned += n; S.robux = (S.robux || 0) + n * S.settings.rateRobux / S.settings.ratePts; save(); const el = $('#pts'); if (el) el.textContent = fmt(S.points); }
 
 function advance() {
   document.body.classList.remove('win');
@@ -710,32 +740,20 @@ function finishRound() {
 /* ---------------- Robux ---------------- */
 function viewRobux() {
   show('robux');
-  syncPagados();
   const { ratePts, rateRobux } = S.settings;
-  const can = Math.floor(S.points / ratePts);
-  setNote(`Cada <b>${fmt(ratePts)} puntos</b> son <b>${rateRobux} Robux</b>. Cuando canjees, enséñale el vale a tus papás.`, 'Así funciona');
+  const total = Math.floor(S.robux || 0), paid = Math.min(total, S.robuxPaid || 0), owe = total - paid;
+  setNote(`Cada <b>${fmt(ratePts)} puntos</b> son <b>${rateRobux} Robux</b>. Tus papás ven tu total y te los compran.`, 'Así funciona');
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
     <h2>Mis Robux</h2>
-    <div class="big-robux"><b>${fmt(can * rateRobux)}</b><span class="hand" style="font-size:26px;font-weight:700">Robux listos para canjear</span></div>
-    <p class="muted" style="margin-bottom:22px">${can ? `Tienes ${fmt(S.points)} puntos.` : `Te faltan ${fmt(ratePts - S.points)} puntos para tu siguiente canje.`}</p>
-    <button class="btn" data-act="redeem" ${can ? '' : 'disabled'}>${icon('gift')} Canjear ${rateRobux} Robux</button>
-    ${S.vales.length ? `<h2 style="font-size:30px;margin-top:36px">Mis vales</h2><ul class="vales">${S.vales.slice().reverse().map(v => `<li class="vale">
-      <span class="code">${v.code}</span><span class="tag ${v.paid ? 'paid' : ''}">${v.paid ? 'Pagado' : 'Pendiente'}</span>
-      <span class="when">${v.robux} Robux · ${new Date(v.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</span></li>`).join('')}</ul>` : ''}
+    <div class="big-robux"><b>${fmt(total)}</b><span class="hand" style="font-size:26px;font-weight:700">Robux ganados</span></div>
+    <div class="stats">
+      <div class="stat"><b>${fmt(owe)}</b><span>por recibir</span></div>
+      <div class="stat"><b>${fmt(paid)}</b><span>ya te compraron</span></div>
+      <div class="stat"><b>${fmt(S.points)}</b><span>puntos</span></div>
+    </div>
+    <p class="muted">Cada reto que resuelves suma Robux. Papá y mamá ven tu total en su panel y te los compran.</p>
   </div>`;
-}
-function redeem() {
-  const { ratePts, rateRobux } = S.settings;
-  if (S.points < ratePts) return;
-  S.points -= ratePts;
-  const code = `LUNA-${rnd(1000, 9999)}`;
-  S.vales.push({ code, date: Date.now(), pts: ratePts, robux: rateRobux, paid: false });
-  S.markerIdx++; setMarker(); save();
-  track('canje', { code, robux: rateRobux });
-  sfx('coins'); say('canje'); confetti();
-  viewRobux();
-  setNote(`Tu vale es <b>${code}</b>. Enséñaselo a tus papás para que te den tus ${rateRobux} Robux.`, '¡Canjeado!');
 }
 
 /* ---------------- zona de papás ---------------- */
@@ -772,19 +790,13 @@ function viewParent(msg = '') {
       <p style="margin:0"><b>Panel en vivo:</b> ve desde tu celular qué está haciendo Iñigo, reto por reto.</p>
       <a class="btn" href="/papa" target="_blank" rel="noopener" style="text-decoration:none">Abrir panel en vivo ${icon('arrow')}</a></div>
     <form id="cfg" style="margin-top:22px">
-      <div class="two"><div class="field"><label for="rp">Puntos por canje</label><input id="rp" type="number" min="50" step="50" value="${st.ratePts}"></div>
-      <div class="field"><label for="rr">Robux por canje</label><input id="rr" type="number" min="1" value="${st.rateRobux}"></div></div>
+      <p style="margin-bottom:14px"><b>Robux:</b> cada ${fmt(st.ratePts)} puntos son ${st.rateRobux} Robux. Lleva <b>${fmt(Math.floor(S.robux || 0))} Robux</b> ganados (${fmt(Math.floor(S.robux || 0) - Math.min(Math.floor(S.robux || 0), S.robuxPaid || 0))} por comprarle). La tasa y los pagos se manejan en el panel en vivo.</p>
       <label class="toggle"><input type="checkbox" id="sv" ${st.voice ? 'checked' : ''}> Voz de Luna y grabaciones</label>
       <label class="toggle"><input type="checkbox" id="st" ${st.tts ? 'checked' : ''}> Si falta una grabación, que hable la voz del navegador</label>
       <p class="err" id="err">${msg}</p>
       <div class="row-actions"><button class="btn" type="submit">${icon('check')} Guardar</button>
         <button class="btn ghost" type="button" data-act="addpts">+100 puntos de regalo</button></div>
     </form>
-    <h2 style="font-size:30px;margin-top:36px">Vales de Robux</h2>
-    ${S.vales.length ? `<ul class="vales">${S.vales.slice().reverse().map(v => `<li class="vale"><span class="code">${v.code}</span>
-      ${v.paid ? '<span class="tag paid">Pagado</span>' : `<button class="small-btn" data-act="pay" data-code="${v.code}">Marcar como pagado</button>`}
-      <span class="when">${v.robux} Robux · ${new Date(v.date).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</span></li>`).join('')}</ul>`
-      : '<p class="muted" style="margin-top:10px">Iñigo todavía no canjea ningún vale.</p>'}
     <h2 style="font-size:30px;margin-top:36px">Datos de Iñigo</h2>
     <p class="muted" style="margin:10px 0 16px">Las preguntas de "Mis datos". Solo se guardan en este dispositivo, no en internet ni en el panel. Si una respuesta se puede decir de varias formas, sepáralas con <b>/</b>. Las preguntas sin respuesta no se hacen.</p>
     <form id="datosForm" autocomplete="off"><div class="datos-ed">${(st.datos || []).map((d, i) => `<div class="datos-row">
@@ -795,14 +807,11 @@ function viewParent(msg = '') {
         <button class="btn ghost" type="button" data-act="adddato">Agregar pregunta</button></div></form>
     <h2 style="font-size:30px;margin-top:36px">Progreso</h2>
     <p class="muted" style="margin:10px 0 16px">${S.rounds} rondas jugadas · ${fmt(S.earned)} puntos ganados en total · niveles: ${Object.entries(S.levels).map(([k, v]) => `${TOPICS[k].name} ${v}`).join(', ')}.</p>
-    <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papás</button>
-      <button class="btn ghost" type="button" data-act="reset" id="resetBtn">Borrar todo el progreso</button></div></div>`;
+    <div class="row-actions"><button class="btn ghost" type="button" data-act="lock">${icon('lock')} Cerrar zona de papás</button></div></div>`;
   $('#datosForm').addEventListener('submit', e => { e.preventDefault(); readDatos(); save(); viewParent('Datos guardados.'); });
   $('#cfg').addEventListener('submit', e => {
     e.preventDefault();
-    const rp = parseInt($('#rp').value, 10), rr = parseInt($('#rr').value, 10);
-    if (!(rp >= 50) || !(rr >= 1)) return ($('#err').textContent = 'Revisa los números: mínimo 50 puntos y 1 Robux.');
-    Object.assign(st, { ratePts: rp, rateRobux: rr, voice: $('#sv').checked, tts: $('#st').checked }); save();
+    Object.assign(st, { voice: $('#sv').checked, tts: $('#st').checked }); saveLocal();
     viewParent('Guardado.');
   });
 }
@@ -834,10 +843,8 @@ document.addEventListener('click', e => {
   else if (a === 'next') { R.locked = true; document.body.classList.remove('win'); advance(); }
   else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
   else if (a === 'robux') viewRobux();
-  else if (a === 'redeem') redeem();
   else if (a === 'parent') viewParent();
   else if (a === 'lock') { unlocked = false; viewHome(); }
-  else if (a === 'pay') { const v = S.vales.find(v => v.code === t.dataset.code); if (v) { v.paid = true; save(); viewParent(); } }
   else if (a === 'adddato') { readDatos(); S.settings.datos.push({ q: '', a: '' }); save(); viewParent(); setTimeout(() => { const l = [...document.querySelectorAll('[data-dq]')].pop(); l && l.focus(); }); }
   else if (a === 'deldato') { readDatos(); S.settings.datos.splice(+t.dataset.i, 1); save(); viewParent(); }
   else if (a === 'addpts') { addPoints(100); viewParent('Le regalaste 100 puntos.'); }
@@ -873,9 +880,10 @@ renderTools();
 viewHome();
 calmVideos();
 track('abrir');
-syncPagados();
-setInterval(() => { if (document.visibilityState === 'visible') track('pulso'); }, 20000);
-document.addEventListener('visibilitychange', () => track('pulso', { vista: document.visibilityState === 'visible' ? document.body.dataset.view : 'fuera' }));
+window.__inigoReady = true;
+syncCloud(false);
+setInterval(() => { if (document.visibilityState === 'visible') { track('pulso'); syncCloud(false); } }, 20000);
+document.addEventListener('visibilitychange', () => { track('pulso', { vista: document.visibilityState === 'visible' ? document.body.dataset.view : 'fuera' }); if (document.visibilityState === 'visible') syncCloud(false); else syncCloud(true); });
 // greet once per visit, after the first tap (browsers block audio before it)
 document.addEventListener('pointerdown', e => { if (!e.target.closest('[data-act=start]')) say('bienvenida'); }, { once: true });
 })();

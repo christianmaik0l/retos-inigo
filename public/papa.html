@@ -66,6 +66,15 @@ body::before{display:none}
 .bdl li:first-child{border-top:0}
 .bdl small{display:block;color:var(--ink-soft);font-size:14px;margin-top:2px}
 .bdl em{font-style:normal;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.payf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.payf label{font-weight:700}
+.payf input{width:120px;min-height:48px;border-radius:12px;border:2px solid var(--grid-strong);padding:0 12px;font:inherit;font-size:18px}
+.payf input:focus{outline:none;border-color:var(--azul)}
+.payf .btn{min-height:48px;font-size:17px}
+.pagos{list-style:none;margin:14px 0 0;padding:0}
+.pagos li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--grid);font-size:15px}
+.rate{margin-top:16px;font-size:15px}
+.rate summary{cursor:pointer;color:var(--ink-soft);font-weight:700;min-height:32px}
 </style>
 </head>
 <body data-view="parent">
@@ -110,7 +119,7 @@ async function act(body) {
   tick();
 }
 async function tick() {
-  try { last = await load(); render(last); }
+  try { last = await load(); const a = document.activeElement; if (!(a && a.closest && a.closest('#dash') && a.matches('input')) && !document.querySelector('details.rate[open]')) render(last); }
   catch (e) {
     if (e.message === 'pin') { logout('Ese PIN no es. Intenta de nuevo.'); return; }
     const d = $('#dash'); if (!last) d.innerHTML = '<div class="pcard">No se pudo conectar. Reintentando…</div>';
@@ -213,10 +222,11 @@ function render(d) {
   for (const e of week) { const t = (byTema[e.tema] ||= { n: 0, ok: 0 }); t.n++; if (e.ok) t.ok++; }
   const colors = { 'Inglés': 'var(--turquesa)', 'Sumas y restas': 'var(--azul)', 'Tablas de multiplicar': 'var(--verde)', 'División': 'var(--naranja)', 'Problemas': 'var(--rosa)' };
   const pend = vales.filter(v => !v.paid);
-  const rp = st.rp || 100, rr = st.rr || 80;
-  const robuxPend = pend.reduce((a, v) => a + (+v.robux || 0), 0);
-  const robuxPaid = vales.filter(v => v.paid).reduce((a, v) => a + (+v.robux || 0), 0);
-  const canjeables = Math.floor((st.puntos || 0) / rp), robuxCanjeables = canjeables * rr;
+  const cfg = d.config || { rp: 100, rr: 80 }, prog = d.progreso || {};
+  const pagos = d.pagos || [];
+  const total = Math.floor(prog.robux || 0);
+  const pagado = pagos.reduce((a, x) => a + (+x.robux || 0), 0) + vales.filter(v => v.paid).reduce((a, v) => a + (+v.robux || 0), 0);
+  const owe = Math.max(0, total - pagado);
   const bd = breakdown(ev, d.ahora);
   const ex = e => e.dio != null && e.correcta != null ? ` · ej. ${esc(e.op)}: puso ${esc(e.dio)}, era ${esc(e.correcta)}` : '';
   const keepScroll = document.querySelector('.days')?.scrollLeft || 0;
@@ -252,13 +262,26 @@ function render(d) {
     <div class="stack">
       <section class="pcard robux">
         <h2>Robux</h2>
-        <div class="rbig"><b>${robuxPend.toLocaleString('es-MX')}</b><span>Robux por comprarle${pend.length ? ` · ${pend.length} ${pend.length === 1 ? 'vale pendiente' : 'vales pendientes'}` : ''}</span></div>
+        <div class="rbig"><b>${owe.toLocaleString('es-MX')}</b><span>Robux por comprarle</span></div>
         <div class="now" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-          <div class="kpi"><b>${robuxPaid.toLocaleString('es-MX')}</b><span>ya pagados</span></div>
-          <div class="kpi"><b>${(robuxPend + robuxPaid).toLocaleString('es-MX')}</b><span>ganados en total</span></div>
-          <div class="kpi"><b>${robuxCanjeables.toLocaleString('es-MX')}</b><span>puede canjear ya</span></div>
+          <div class="kpi"><b>${total.toLocaleString('es-MX')}</b><span>ganados en total</span></div>
+          <div class="kpi"><b>${pagado.toLocaleString('es-MX')}</b><span>ya comprados</span></div>
+          <div class="kpi"><b>${(prog.points ?? st.puntos ?? 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
         </div>
-        <p class="muted" style="margin-top:14px;font-size:15px">${canjeables ? `Tiene ${(st.puntos || 0).toLocaleString('es-MX')} puntos sin canjear: le alcanzan ${canjeables} ${canjeables === 1 ? 'vale' : 'vales'} más de ${rr} Robux.` : `Lleva ${(st.puntos || 0).toLocaleString('es-MX')} de ${rp} puntos para su siguiente vale de ${rr} Robux.`} Si sumas lo pendiente y lo que puede canjear, serían <b>${(robuxPend + robuxCanjeables).toLocaleString('es-MX')} Robux</b>.</p>
+        <form class="payf" id="payForm">
+          <label for="payAmt">Ya le compré</label>
+          <input id="payAmt" type="number" min="1" inputmode="numeric" value="${owe || ''}" placeholder="Robux">
+          <button class="btn" type="submit" ${owe ? '' : 'disabled'}>Registrar</button>
+        </form>
+        ${pagos.length ? `<ul class="pagos">${pagos.slice(-5).reverse().map(x => `<li><span>${dayLabel(dayKey(x.at))}, ${hhmm(x.at)}</span><b>${(+x.robux).toLocaleString('es-MX')} Robux</b></li>`).join('')}</ul>` : ''}
+        <details class="rate"><summary>Cada ${cfg.rp} puntos = ${cfg.rr} Robux · cambiar</summary>
+          <form id="rateForm" class="payf">
+            <input id="rp" type="number" min="10" value="${cfg.rp}" aria-label="Puntos"><span>puntos =</span>
+            <input id="rr" type="number" min="1" value="${cfg.rr}" aria-label="Robux"><span>Robux</span>
+            <button class="small-btn" type="submit">Guardar</button>
+          </form>
+          <p class="muted" style="font-size:14px;margin-top:8px">Aplica a los puntos que gane de aquí en adelante.</p>
+        </details>
       </section>
       <section class="pcard">
         <h2>Le sale bien y le cuesta</h2>
@@ -279,13 +302,6 @@ function render(d) {
         ${Object.keys(byTema).length ? `<div class="bars">${Object.entries(byTema).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([t, v]) => { const p = Math.round(v.ok / v.n * 100); return `<div class="barrow"><span>${esc(t)}</span><span class="t"><span style="width:${p}%;background:${colors[t] || 'var(--ink)'}"></span></span><em>${p}%</em></div>`; }).join('')}</div>
           <p class="muted" style="margin-top:14px;font-size:15px">Porcentaje de retos resueltos a la primera. El de arriba es donde más le cuesta.</p>` : '<p class="empty">Sin datos todavía.</p>'}
       </section>
-      <section class="pcard">
-        <h2>Vales de Robux</h2>
-        ${vales.length ? `<ul class="vales" style="margin-top:0">${vales.slice().reverse().map(v => `<li class="vale"><span class="code">${esc(v.code)}</span>
-          ${v.paid ? '<span class="tag paid">Pagado</span>' : `<button class="small-btn" data-pay="${esc(v.code)}">Marcar como pagado</button>`}
-          <span class="when">${esc(v.robux)} Robux · ${dayLabel(dayKey(v.at))}, ${hhmm(v.at)}${v.paid && v.paidAt ? ` · pagado ${dayLabel(dayKey(v.paidAt))}` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">Sin vales canjeados.</p>'}
-        ${pend.length ? `<p class="muted" style="margin-top:12px;font-size:15px">Al marcarlo aquí, también aparece como pagado en la página de Iñigo.</p>` : ''}
-      </section>
     </div>
   </div>`;
   const dz = document.querySelector('.days'); if (dz) dz.scrollLeft = keepScroll;
@@ -300,6 +316,10 @@ $('#login').addEventListener('submit', async e => {
   catch (er) { if (er.message === 'pin') logout('Ese PIN no es. Intenta de nuevo.'); else $('#err').textContent = 'No se pudo conectar. Revisa tu internet.'; }
 });
 $('#salir').addEventListener('click', () => logout());
+document.addEventListener('submit', e => {
+  if (e.target.id === 'payForm') { e.preventDefault(); const r = +$('#payAmt').value; if (r > 0) { e.target.querySelector('button').disabled = true; $('#payAmt').blur(); act({ accion: 'pago', robux: r }); } }
+  if (e.target.id === 'rateForm') { e.preventDefault(); const rp = +$('#rp').value, rr = +$('#rr').value; if (rp >= 10 && rr >= 1) { e.target.closest('details').open = false; act({ accion: 'config', rp, rr }); } }
+});
 document.addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { b.disabled = true; act({ accion: 'pagar', code: b.dataset.pay }); } });
 if (pin) start(); else $('#pin').focus();
 }
