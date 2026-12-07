@@ -563,3 +563,36 @@ body[data-view="home"]::before{display:none}
 .cell.on::before{border:4px solid var(--marker);background:color-mix(in oklab,var(--marker) 15%,white);box-shadow:0 0 0 4px color-mix(in oklab,var(--marker) 18%,transparent)}
 .cell span{position:relative;display:inline-block;width:1ch;text-align:center}
 .cell.on span:empty::after,.cell.on span:only-child:not(:empty){}
+
+/* palabras del día y examen en el hero */
+.hero__facts{display:grid;gap:16px}
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.word{background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.28);border-radius:18px;padding:16px 18px;color:#fff}
+.word__k{font-size:14px;font-weight:700;color:rgb(255 255 255/.8);margin:0 0 4px}
+.word__h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.word__h b{font-family:var(--font-hand);font-weight:800;font-size:clamp(30px,3.2vw,42px);line-height:1.05}
+.word__h em{font-style:normal;font-size:15px;padding:3px 10px;border-radius:999px;background:rgb(255 255 255/.18)}
+.word__say{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);transition:transform 150ms var(--ease-out)}
+.word__say:hover{transform:translateY(-2px)}
+.word__m{margin:6px 0 0;font-size:17px;color:#fff;max-width:none}
+.word__e{margin:8px 0 0;font-size:16px;font-style:italic;color:rgb(255 255 255/.92);max-width:none}
+.word__e span{display:block;font-style:normal;color:rgb(255 255 255/.72);font-size:15px}
+.exam-note{display:flex;align-items:center;gap:10px;margin:0;font-size:16px;color:rgb(255 255 255/.92);max-width:none}
+.exam-note .i{width:20px;height:20px}
+.exam-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:var(--amarillo);color:var(--ink)}
+.exam-cta span{font-size:16px}
+.exam-cta b{display:block;font-family:var(--font-hand);font-weight:800;font-size:24px}
+.exam-cta.done{background:#fff}
+.view .exam-cta{margin-top:16px}
+.progress i.done{background:#8aa0b8;border-color:#8aa0b8}
+.examtopics{display:grid;gap:10px;max-width:560px;margin:8px 0 6px}
+.examtopics .barrow{display:grid;grid-template-columns:190px 1fr 48px;gap:12px;align-items:center;font-size:17px}
+.examtopics .t{height:14px;border-radius:7px;background:#eef3f9;overflow:hidden}
+.examtopics .t span{display:block;height:100%;border-radius:7px}
+.examtopics em{font-style:normal;font-weight:700;text-align:right}
+.examh{font-family:var(--font-hand);font-weight:800;font-size:26px;margin:24px 0 10px}
+.study,.missed{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:640px}
+.study li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--grid-strong);font-weight:700;font-size:18px}
+.missed li{padding:10px 14px;border-radius:12px;background:#fff7f8;border:1px solid #f3c6cf;font-size:17px}
+.missed span{display:block;color:var(--ink-soft);font-size:15px;margin-top:2px}
+@media (max-width:760px){.words{grid-template-columns:1fr}.examtopics .barrow{grid-template-columns:120px 1fr 44px}}

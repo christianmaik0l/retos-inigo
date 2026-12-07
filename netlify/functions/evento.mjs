@@ -10,7 +10,7 @@ async function ensureReset(store) {
 }
 
 const MAX = 8000;
-const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada']);
+const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada', 'examen']);
 
 export default async (req) => {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });

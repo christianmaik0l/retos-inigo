@@ -466,7 +466,7 @@ function newRound(topic) {
   nextProblem();
 }
 function nextProblem() {
-  const t = R.topic === 'mix' ? pick(['suma', 'mult', 'div', 'prob']) : R.topic;
+  const t = R.exam ? R.plan[R.i] : R.topic === 'mix' ? pick(['suma', 'mult', 'div', 'prob']) : R.topic;
   R.p = t === 'datos' ? genDato(R.queue[R.i]) : TOPICS[t].gen(S.levels[t]); R.p.topic = t;
   R.input = ''; R.attempts = 0; R.locked = false; R.cells = null;
   if (R.p.layout === 'column') {
@@ -495,6 +495,89 @@ function show(view) {
   window.scrollTo({ top: 0 });
 }
 const FACES = { suma: '47 + 38', mult: '7 × 8', div: '56 ÷ 7', prob: '$50 − $18', ingles: 'dog = perro', mix: '+ − × ÷' };
+
+
+/* ---------------- palabras del día ---------------- */
+// [palabra, cómo se dice, qué significa, ejemplo en inglés, ejemplo en español]
+const WORDS_EN = [
+  ['brave', 'bréiv', 'valiente', 'Luna is a brave dog.', 'Luna es una perrita valiente.'],
+  ['curious', 'kiúrios', 'curioso', 'I am curious about space.', 'Tengo curiosidad por el espacio.'],
+  ['planet', 'plánet', 'planeta', 'Mars is a red planet.', 'Marte es un planeta rojo.'],
+  ['thunder', 'zánder', 'trueno', 'The thunder is very loud.', 'El trueno suena muy fuerte.'],
+  ['explore', 'eksplór', 'explorar', 'Let\'s explore the park.', 'Vamos a explorar el parque.'],
+  ['puzzle', 'pásol', 'rompecabezas', 'This puzzle is hard.', 'Este rompecabezas está difícil.'],
+  ['whisper', 'uísper', 'susurrar', 'Please whisper in the library.', 'Por favor susurra en la biblioteca.'],
+  ['giant', 'yáiant', 'gigante', 'A giant dinosaur lived here.', 'Aquí vivió un dinosaurio gigante.'],
+  ['journey', 'yérni', 'viaje', 'The journey to the moon is long.', 'El viaje a la luna es largo.'],
+  ['island', 'áiland', 'isla', 'We swam to the island.', 'Nadamos hasta la isla.'],
+  ['rainbow', 'réinbou', 'arcoíris', 'Look at the rainbow!', '¡Mira el arcoíris!'],
+  ['discover', 'diskáver', 'descubrir', 'Scientists discover new fossils.', 'Los científicos descubren fósiles nuevos.'],
+  ['invent', 'invént', 'inventar', 'I want to invent a robot.', 'Quiero inventar un robot.'],
+  ['ocean', 'óushan', 'océano', 'The ocean is very deep.', 'El océano es muy profundo.'],
+  ['strong', 'strong', 'fuerte', 'My dad is strong.', 'Mi papá es fuerte.'],
+  ['friendly', 'fréndli', 'amigable', 'Luna is very friendly.', 'Luna es muy amigable.'],
+  ['treasure', 'tréshur', 'tesoro', 'We found a treasure map.', 'Encontramos un mapa del tesoro.'],
+  ['volcano', 'volkéino', 'volcán', 'The volcano is sleeping.', 'El volcán está dormido.'],
+  ['honest', 'ónest', 'honesto', 'Always be honest.', 'Siempre sé honesto.'],
+  ['careful', 'kérful', 'cuidadoso', 'Be careful with the stairs.', 'Ten cuidado con las escaleras.'],
+  ['adventure', 'advénchur', 'aventura', 'Every day is an adventure.', 'Cada día es una aventura.'],
+  ['butterfly', 'báterflai', 'mariposa', 'A butterfly is on the flower.', 'Hay una mariposa en la flor.'],
+  ['library', 'láibreri', 'biblioteca', 'I read books at the library.', 'Leo libros en la biblioteca.'],
+  ['mountain', 'máuntin', 'montaña', 'The mountain has snow.', 'La montaña tiene nieve.'],
+  ['delicious', 'delíshos', 'delicioso', 'This pizza is delicious.', 'Esta pizza está deliciosa.'],
+  ['imagine', 'imáyin', 'imaginar', 'Imagine you can fly.', 'Imagina que puedes volar.'],
+  ['castle', 'kásol', 'castillo', 'The king lives in a castle.', 'El rey vive en un castillo.'],
+  ['share', 'sher', 'compartir', 'I share my toys.', 'Comparto mis juguetes.'],
+  ['galaxy', 'gálaksi', 'galaxia', 'We live in a galaxy.', 'Vivimos en una galaxia.'],
+  ['rocket', 'róket', 'cohete', 'The rocket goes to space.', 'El cohete va al espacio.'],
+];
+// [palabra, tipo, qué significa, ejemplo]
+const WORDS_ES = [
+  ['Asombro', 'sustantivo', 'Lo que sientes cuando algo te sorprende muchísimo.', 'Vimos el volcán con asombro.'],
+  ['Constelación', 'sustantivo', 'Un grupo de estrellas que forman un dibujo en el cielo.', 'Orión es una constelación.'],
+  ['Paciencia', 'sustantivo', 'Saber esperar sin enojarte.', 'Con paciencia resolví la resta.'],
+  ['Gratitud', 'sustantivo', 'Sentirte agradecido por lo que tienes.', 'Siento gratitud por mi familia.'],
+  ['Perseverar', 'verbo', 'Seguir intentando aunque algo sea difícil.', 'Si perseveras, te va a salir.'],
+  ['Diminuto', 'adjetivo', 'Muy, muy pequeño.', 'La hormiga es diminuta.'],
+  ['Colosal', 'adjetivo', 'Enorme, gigantesco.', 'El dinosaurio era colosal.'],
+  ['Horizonte', 'sustantivo', 'La línea donde parece que el cielo toca la tierra o el mar.', 'El sol se oculta en el horizonte.'],
+  ['Brújula', 'sustantivo', 'Aparato que siempre apunta al norte y ayuda a no perderse.', 'El explorador usó su brújula.'],
+  ['Generoso', 'adjetivo', 'Que comparte con los demás.', 'Fui generoso y presté mi lápiz.'],
+  ['Relámpago', 'sustantivo', 'La luz muy fuerte que aparece en el cielo durante una tormenta.', 'Primero vimos el relámpago y luego oímos el trueno.'],
+  ['Sigiloso', 'adjetivo', 'Que se mueve sin hacer ruido.', 'El gato es sigiloso.'],
+  ['Astuto', 'adjetivo', 'Listo para encontrar soluciones.', 'El zorro es astuto.'],
+  ['Frágil', 'adjetivo', 'Que se rompe fácilmente.', 'El huevo es frágil.'],
+  ['Deslumbrante', 'adjetivo', 'Tan brillante que casi no puedes verlo.', 'El sol estaba deslumbrante.'],
+  ['Ingenio', 'sustantivo', 'La habilidad de inventar o resolver cosas con creatividad.', 'Con ingenio armó un robot de cartón.'],
+  ['Empatía', 'sustantivo', 'Entender cómo se siente otra persona.', 'Tuve empatía con mi amigo triste.'],
+  ['Órbita', 'sustantivo', 'El camino que sigue un planeta alrededor de una estrella.', 'La Tierra da una órbita al Sol cada año.'],
+  ['Migración', 'sustantivo', 'Cuando los animales viajan lejos según la época del año.', 'Las ballenas pasan por Baja California en su migración.'],
+  ['Explorar', 'verbo', 'Recorrer un lugar para conocerlo.', 'Vamos a explorar el museo.'],
+  ['Travieso', 'adjetivo', 'Que hace bromas o pequeñas maldades.', 'Luna es traviesa con los calcetines.'],
+  ['Eco', 'sustantivo', 'Un sonido que rebota y se vuelve a escuchar.', 'Gritamos en la cueva y escuchamos el eco.'],
+  ['Crepúsculo', 'sustantivo', 'La luz suave cuando el sol se está ocultando.', 'En el crepúsculo el cielo se pone naranja.'],
+  ['Honesto', 'adjetivo', 'Que dice la verdad.', 'Ser honesto genera confianza.'],
+  ['Nutritivo', 'adjetivo', 'Que le da a tu cuerpo lo que necesita para crecer.', 'La fruta es nutritiva.'],
+  ['Fósil', 'sustantivo', 'Restos de un ser vivo muy antiguo que se volvieron piedra.', 'Encontraron un fósil de dinosaurio.'],
+  ['Lealtad', 'sustantivo', 'Ser fiel a tus amigos y tu familia.', 'Los perros tienen mucha lealtad.'],
+  ['Murmurar', 'verbo', 'Hablar muy bajito.', 'Murmuró un secreto.'],
+  ['Cosecha', 'sustantivo', 'Cuando se recogen los frutos del campo.', 'La cosecha de fresas fue grande.'],
+  ['Respeto', 'sustantivo', 'Tratar bien a los demás y a sus cosas.', 'El respeto hace mejores amigos.'],
+];
+const dayIndex = () => { const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
+function wordsHTML() {
+  const di = dayIndex(), en = WORDS_EN[di % WORDS_EN.length], es = WORDS_ES[(di * 7 + 3) % WORDS_ES.length];
+  return `<div class="words">
+    <article class="word"><p class="word__k">Word of the day · Inglés</p>
+      <div class="word__h"><b>${en[0]}</b><button type="button" class="word__say" data-act="listen" data-w="${escH(en[0])}" aria-label="Escuchar ${escH(en[0])}">${icon('vol')}</button></div>
+      <p class="word__m">Se dice «${en[1]}» · significa <b>${en[2]}</b></p>
+      <p class="word__e">${escH(en[3])} <span>${escH(en[4])}</span></p></article>
+    <article class="word"><p class="word__k">Palabra del día · Español</p>
+      <div class="word__h"><b>${es[0]}</b><em>${es[1]}</em></div>
+      <p class="word__m">${escH(es[2])}</p>
+      <p class="word__e">«${escH(es[3])}»</p></article>
+  </div>`;
+}
 
 const isFriday = () => new Date().getDay() === 5;
 const fridayNote = () => `<p class="viernes ${isFriday() ? 'hoy' : ''}">${icon('gift')}<span>${isFriday() ? '¡Hoy es viernes! En la tarde o noche te entregan tus Robux.' : 'Los Robux se entregan los <b>viernes por la tarde o noche</b>.'}</span></p>`;
@@ -550,11 +633,7 @@ function viewHome() {
         <div class="hero__avatar pop" style="--d:700"><img src="assets/avatar.webp" alt="El personaje de Roblox de Iñigo" width="312" height="380"></div>
       </div>
     </div>
-    <div class="hero__facts" data-e style="--d:640"><ul>
-      <li>${icon('check')} 10 retos por ronda</li>
-      <li>${icon('bulb')} Pistas cuando te equivocas</li>
-      <li>${icon('gift')} ${fmt(ratePts)} puntos = ${rateRobux} Robux</li>
-    </ul></div>
+    <div class="hero__facts" data-e style="--d:640">${examBanner()}${wordsHTML()}</div>
   </section>
 
   <section class="news" id="noticias" aria-labelledby="news-title">
@@ -683,7 +762,17 @@ function check(value) {
   const priv = !!p.priv;
   const ok = p.layout === 'text' ? p.accepts.includes(norm(value)) : p.layout === 'figure' ? String(value) === String(p.answer) : Number(value) === Number(p.answer);
   // los datos personales no salen del dispositivo: al panel solo va la pregunta y si acertó
-  track('respuesta', { hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), sub: p.sub, dio: priv ? undefined : String(value), correcta: priv ? undefined : String(p.answer), ok, intento: R.attempts + 1 });
+  track('respuesta', { examen: R.exam || undefined, hoja: R.i + 1, tema: TOPICS[p.topic].name, op: opText(p), sub: p.sub, dio: priv ? undefined : String(value), correcta: priv ? undefined : String(p.answer), ok, intento: R.attempts + 1 });
+  if (R.exam) {
+    R.locked = true;
+    R.log.push({ topic: p.topic, skill: skillOf(p), ok, q: opText(p), dio: String(value), correcta: String(p.answer), priv });
+    R.results[R.i] = 'done';
+    if (ok) addPoints(5);
+    sfx('tap');
+    $('#fb').textContent = 'Respuesta guardada.';
+    setTimeout(advance, 700);
+    return;
+  }
   if (ok) return correct();
   R.attempts++;
   const prob = $('#problem'); prob.classList.remove('shake'); void prob.offsetWidth; prob.classList.add('shake');
@@ -767,6 +856,7 @@ function confetti() {
 }
 
 function finishRound() {
+  if (R.exam) return finishExam();
   const ok = R.results.filter(x => x === 'ok' || x === 'meh').length;
   let bonus = 10; if (R.firstTry === R.total) bonus += 20;
   addPoints(bonus); R.earned += bonus;
@@ -813,6 +903,69 @@ function viewRobux() {
     </div>
     <p class="muted">Cada reto que resuelves suma Robux. Papá y mamá ven tu total en su panel y te los compran.</p>
     ${fridayNote()}
+    ${isFriday() ? examBanner() : ''}
+  </div>`;
+}
+
+
+/* ---------------- examen de los viernes ---------------- */
+// No decide si cobra: solo le dice qué repasar.
+const EXAM_N = 15;
+const examKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const examDoneToday = () => S.exam && S.exam.date === examKey();
+function examBanner() {
+  if (!isFriday()) return `<p class="exam-note">${icon('flag')}<span>Los viernes hay <b>examen</b> antes de cobrar tus Robux.</span></p>`;
+  if (examDoneToday()) return `<div class="exam-cta done"><span><b>Examen del viernes: ${S.exam.score} de ${S.exam.total}</b>Ya lo hiciste. Mira qué te toca repasar.</span><button class="btn light" data-act="examres">Ver resultados</button></div>`;
+  return `<div class="exam-cta"><span><b>Hoy es viernes: examen</b>Antes de cobrar tus Robux haz tu examen: ${EXAM_N} preguntas, sin pistas.</span><button class="btn light" data-act="exam">Empezar examen</button></div>`;
+}
+function skillOf(p) {
+  if (p.sub) return p.sub;
+  if (p.layout === 'column') return p.op === '+' ? ((p.a % 10) + (p.b % 10) >= 10 ? 'Sumas llevando' : 'Sumas sin llevar') : ((p.a % 10) < (p.b % 10) ? 'Restas pidiendo prestado' : 'Restas sin pedir prestado');
+  if (p.op === '×') { if (p.a > 10 || p.b > 10) return 'Multiplicar números de 2 cifras'; const t = Math.max(p.a, p.b) === 10 ? Math.min(p.a, p.b) : Math.max(p.a, p.b); return `Tabla del ${t}`; }
+  if (p.op === '÷') return p.answer > 10 ? 'Divisiones con resultado de 2 cifras' : `Dividir entre ${p.b}`;
+  const q = opText(p);
+  return /\$/.test(q) ? 'Problemas de dinero' : /hora|reloj/i.test(q) ? 'Leer el reloj' : /fracci/i.test(q) ? 'Fracciones' : 'Problemas razonados';
+}
+function startExam() {
+  track('ronda', { tema: 'Examen del viernes' });
+  const plan = shuffle(['suma', 'mult', 'div', 'prob', 'ingles'].flatMap(t => [t, t, t]));
+  R = { topic: 'examen', exam: true, plan, log: [], i: 0, results: [], earned: 0, streak: 0, firstTry: 0, p: null, input: '', attempts: 0, locked: false, total: EXAM_N };
+  nextProblem();
+  viewPlay();
+  setNote('Una sola oportunidad por pregunta y sin pistas. Lee con calma. ¡Tú puedes!', 'Examen del viernes');
+  const sh = $('#sheet'); sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter');
+}
+function finishExam() {
+  const log = R.log, score = log.filter(x => x.ok).length;
+  const topics = {};
+  for (const x of log) { const t = (topics[x.topic] ||= { n: 0, ok: 0 }); t.n++; if (x.ok) t.ok++; }
+  const miss = {};
+  for (const x of log) if (!x.ok) { const m = (miss[x.skill] ||= { n: 0, topic: x.topic }); m.n++; }
+  const study = Object.entries(miss).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => [k, v.topic]);
+  S.exam = { date: examKey(), at: Date.now(), score, total: log.length,
+    topics: Object.entries(topics).map(([k, v]) => [k, v.ok, v.n]), study,
+    missed: log.filter(x => !x.ok).map(x => ({ q: x.q, dio: x.priv ? '' : x.dio, correcta: x.correcta })) };
+  save();
+  track('examen', { puntaje: score, total: log.length, estudiar: study.map(s => s[0]).join('; ') || 'Nada: todo bien',
+    temas: S.exam.topics.map(([k, ok, n]) => `${TOPICS[k].name} ${ok}/${n}`).join('; ') });
+  clearTimeout(window.__pushT); syncCloud(true);
+  R = null;
+  sfx('fanfare');
+  viewExamResults();
+}
+function viewExamResults() {
+  show('examen');
+  const e = S.exam; if (!e) return viewHome();
+  setNote('El examen no cambia tus Robux: sirve para saber qué repasar esta semana.', '¡Terminaste el examen!');
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>Resultados del examen</h2>
+    <div class="big-robux"><b style="color:var(--marker)">${e.score}/${e.total}</b><span class="hand" style="font-size:26px;font-weight:700">respuestas correctas</span></div>
+    <div class="examtopics">${e.topics.map(([k, ok, n]) => `<div class="barrow"><span>${TOPICS[k].name}</span><span class="t"><span style="width:${Math.round(ok / n * 100)}%;background:${TOPICS[k].c}"></span></span><em>${ok}/${n}</em></div>`).join('')}</div>
+    <h3 class="examh">${e.study.length ? 'Esta semana repasa' : '¡Todo te salió bien!'}</h3>
+    ${e.study.length ? `<ul class="study">${e.study.map(([sk, tp]) => `<li><span>${escH(sk)}</span><button class="small-btn" data-act="start" data-topic="${tp}">Practicar</button></li>`).join('')}</ul>` : '<p class="muted">No hay nada pendiente. Sigue practicando lo que más te guste.</p>'}
+    ${e.missed.length ? `<h3 class="examh">Las que fallaste</h3><ul class="missed">${e.missed.map(m => `<li>${escH(m.q)} <span>Pusiste ${escH(m.dio || '—')} · era <b>${escH(m.correcta)}</b></span></li>`).join('')}</ul>` : ''}
+    <div class="row-actions" style="margin-top:24px"><button class="btn" data-act="robux">${icon('gift')} Ver mis Robux</button></div>
   </div>`;
 }
 
@@ -939,7 +1092,7 @@ document.addEventListener('click', e => {
   else if (a === 'check') { if (R.input) check(R.input); }
   else if (a === 'choose') {
     if (R.locked) return;
-    if (t.dataset.v !== R.p.answer) t.classList.add('wrong'), (t.disabled = true);
+    if (R.exam) t.classList.add('picked'); else if (t.dataset.v !== R.p.answer) t.classList.add('wrong'), (t.disabled = true);
     check(t.dataset.v);
   }
   else if (a === 'listen') speakEn(t.dataset.w);
@@ -947,6 +1100,8 @@ document.addEventListener('click', e => {
   else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
   else if (a === 'robux') viewRobux();
   else if (a === 'jornada') viewJornada();
+  else if (a === 'exam') startExam();
+  else if (a === 'examres') viewExamResults();
   else if (a === 'ncat') { newsCat = t.dataset.c; document.querySelectorAll('.nchip').forEach(b => { const on = b.dataset.c === newsCat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); renderNews(); }
   else if (a === 'parent') viewParent();
   else if (a === 'lock') { unlocked = false; viewHome(); }

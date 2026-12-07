@@ -81,6 +81,8 @@ body::before{display:none}
 .reflday p{margin:4px 0;font-size:16px;max-width:none}
 .viernes{margin-top:14px;padding:10px 14px;border-radius:12px;background:#fff7d9;color:#5c4300;font-size:15px;font-weight:600;max-width:none}
 .viernes.hoy{background:#ffd84d;color:#1f2b38;font-weight:700}
+.examp{margin-top:16px;padding:12px 14px;border-radius:12px;background:#eef4fd}
+.examp p{margin:3px 0;font-size:15px;max-width:none}
 </style>
 </head>
 <body data-view="parent">
@@ -151,6 +153,7 @@ function line(e) {
     case 'solucion': return ['no', 'eye', `${h}: no le salió <b>${esc(e.op)}</b> en 3 intentos · se le mostró la solución (${esc(e.correcta)})`];
     case 'fin': return ['ok', 'flag', `Terminó la ronda de <b>${esc(e.tema)}</b>: ${esc(e.aciertos)}/10 resueltos, ${esc(e.primera)} a la primera, +${esc(e.ganados)} puntos`];
     case 'jornada': return ['ok', 'flag', `Terminó su jornada (${esc(e.ptsHoy ?? 0)} puntos, ${esc(e.rondasHoy ?? 0)} rondas)<span class="refl"><b>Lo más difícil:</b> ${esc(e.dificil)}<br><b>Lo más fácil:</b> ${esc(e.facil)}<br><b>Está agradecido por:</b> ${esc(e.gracias)}</span>`];
+    case 'examen': return ['info', 'flag', `Hizo el examen del viernes: <b>${esc(e.puntaje)}/${esc(e.total)}</b><span class="refl"><b>Debe estudiar:</b> ${esc(e.estudiar)}<br><b>Por tema:</b> ${esc(e.temas)}</span>`];
     case 'canje': return ['gift', 'gift', `Canjeó un vale de <b>${esc(e.robux)} Robux</b> (${esc(e.code)})`];
     default: return ['info', 'play', esc(e.t)];
   }
@@ -283,6 +286,9 @@ function render(d) {
           <button class="btn" type="submit" ${owe ? '' : 'disabled'}>Registrar</button>
         </form>
         ${pagos.length ? `<ul class="pagos">${pagos.slice(-5).reverse().map(x => `<li><span>${dayLabel(dayKey(x.at))}, ${hhmm(x.at)}</span><b>${(+x.robux).toLocaleString('es-MX')} Robux</b></li>`).join('')}</ul>` : ''}
+        ${(() => { const ex = ev.filter(x => x.t === 'examen').pop(); const fri = new Date().getDay() === 5, today = ex && dayKey(ex.at) === dayKey(d.ahora);
+          return ex ? `<div class="examp"><p><b>Examen del viernes</b> · ${dayLabel(dayKey(ex.at))}: <b>${esc(ex.puntaje)}/${esc(ex.total)}</b></p><p><b>Debe estudiar:</b> ${esc(ex.estudiar)}</p><p class="muted" style="font-size:14px">El resultado no decide si cobra: es para saber qué repasar.${fri && !today ? ' Todavía no hace el examen de hoy.' : ''}</p></div>`
+            : fri ? '<div class="examp"><p><b>Examen del viernes:</b> todavía no lo hace. Le aparece en su portada.</p></div>' : ''; })()}
         <p class="viernes ${new Date().getDay() === 5 ? 'hoy' : ''}">${new Date().getDay() === 5 ? 'Hoy es viernes: toca entregarle sus Robux en la tarde o noche.' : 'Los Robux se entregan los viernes por la tarde o noche.'}</p>
         <details class="rate"><summary>Cada ${cfg.rp} puntos = ${cfg.rr} Robux · cambiar</summary>
           <form id="rateForm" class="payf">
