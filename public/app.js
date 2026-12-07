@@ -640,8 +640,10 @@ async function renderWeather() {
   if (WX) paintWeather(WX.data);
   if (fresh) return;
   try {
-    const r = await fetch(WX_URL); if (!r.ok) throw 0;
-    const data = await r.json(); WX = { at: Date.now(), data };
+    let data = null;
+    for (const u of (LIVE ? ['/api/clima', WX_URL] : [WX_URL])) { try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { data = await r.json(); if (data?.daily) break; } } catch {} }
+    if (!data?.daily) throw 0;
+    WX = { at: Date.now(), data };
     try { localStorage.setItem(WX_KEY, JSON.stringify(WX)); } catch {}
     paintWeather(data);
   } catch { if (!WX) box.innerHTML = '<p class="wx__off">No pudimos cargar el clima. Revisa el internet y vuelve a intentar.</p>'; }
@@ -677,7 +679,44 @@ async function renderNews() {
     <div class="ncard__band"><span>${icon(c.i || 'orbit', 'i')}</span><em>${escH(c.n)}</em></div>
     <div class="ncard__body"><h3>${escH(n.titulo)}</h3><p>${escH(n.texto)}</p>
       <p class="ndato"><b>Dato curioso:</b> ${escH(n.dato)}</p>
+      ${n.pregunta ? `<div class="nreto" id="nr-${i}">${nretoHTML(n, i)}</div>` : ''}
       <small>${escH(n.fuente)} · ${escH(n.fecha)}${n.img ? `<br>Imagen: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n.img.archivo)}" target="_blank" rel="noopener">${escH(n.img.autor)}</a>, ${escH(n.img.licencia)}, vía Wikimedia Commons` : ''}</small></div></article>`; }).join('');
+}
+/* pregunta y opinión de cada noticia: +10 por contestar bien a la primera (+5 a la segunda) y +10 por opinar */
+const newsKey = n => norm(n.titulo).replace(/ /g, '-').slice(0, 60);
+const newsList = () => NEWS.filter(n => newsCat === 'todas' || n.cat === newsCat);
+function nretoHTML(n, i) {
+  S.news = S.news || {};
+  const st = S.news[newsKey(n)] || {}, p = n.pregunta;
+  if (st.op) return `<p class="nreto__done">${icon('check')} Ya contestaste y diste tu opinión. ¡Gracias!</p>`;
+  if (st.q === undefined && !st.open) return `<button class="nreto__go" data-act="nopen" data-i="${i}">${icon('star')} Contesta y gana hasta 20 puntos</button>`;
+  if (st.q === undefined) return `<p class="nreto__k">Pregunta</p><p class="nreto__q">${escH(p.q)}</p>
+    <div class="nreto__ops">${p.ops.map((o, k) => `<button class="lq__op ${(st.bad || []).includes(k) ? 'wrong' : ''}" data-act="nans" data-i="${i}" data-k="${k}" ${(st.bad || []).includes(k) ? 'disabled' : ''}>${escH(o)}</button>`).join('')}</div>
+    ${(st.bad || []).length ? '<p class="nreto__hint">Todavía no. Vuelve a leer la noticia: ahí está la respuesta.</p>' : ''}`;
+  return `<p class="nreto__ok">${st.q ? `${icon('check')} ¡Bien! «${escH(p.ops[p.a])}»` : `La respuesta era: <b>${escH(p.ops[p.a])}</b>`}</p>
+    <p class="nreto__k">¿Tú qué opinas?</p><p class="nreto__q">${escH(n.opina)}</p>
+    <textarea class="nreto__ta" id="nta-${i}" rows="3" placeholder="Escribe al menos 6 palabras. Cuida tus puntos y comas."></textarea>
+    <button class="btn" data-act="nop" data-i="${i}">${icon('check')} Mandar mi opinión · +10</button><span class="nreto__hint" id="nh-${i}"></span>`;
+}
+function newsAct(a, t) {
+  const i = +t.dataset.i, n = newsList()[i]; if (!n) return;
+  S.news = S.news || {};
+  const k = newsKey(n), st = (S.news[k] ||= {});
+  if (a === 'nopen') st.open = true;
+  else if (a === 'nans') {
+    const ok = +t.dataset.k === n.pregunta.a;
+    track('respuesta', { tema: 'Noticias', sub: 'Noticias · comprensión', op: n.pregunta.q, dio: n.pregunta.ops[+t.dataset.k], correcta: n.pregunta.ops[n.pregunta.a], ok, intento: (st.bad || []).length + 1 });
+    if (ok) { const g = (st.bad || []).length ? 5 : 10; st.q = true; addPoints(g); sfx('win'); confetti(); }
+    else { (st.bad ||= []).push(+t.dataset.k); sfx('oops'); if (st.bad.length >= 2) st.q = false; }
+  } else if (a === 'nop') {
+    const txt = ($('#nta-' + i)?.value || '').trim(), w = txt.split(/\s+/).filter(Boolean).length;
+    if (w < 6) { $('#nh-' + i).textContent = ` Llevas ${w} palabras. Escribe al menos 6.`; return; }
+    st.op = true; addPoints(10); sfx('win'); confetti();
+    track('noticia', { titulo: n.titulo, ok: !!st.q, pregunta: n.opina, opinion: txt.slice(0, 600) });
+  }
+  save(); refreshCounters();
+  const box = $('#nr-' + i); if (box) box.innerHTML = nretoHTML(n, i);
+  if (a === 'nans' && st.q !== undefined) setTimeout(() => $('#nta-' + i)?.focus(), 50);
 }
 function viewHome() {
   show('home');
@@ -1553,6 +1592,7 @@ document.addEventListener('click', e => {
   else if (a === 'papel') viewPapel(t.dataset.id);
   else if (a === 'psend') papelSend();
   else if (a === 'guia') viewGuia();
+  else if (a === 'nopen' || a === 'nans' || a === 'nop') newsAct(a, t);
   else if (a === 'exam') startExam();
   else if (a === 'examres') viewExamResults();
   else if (a === 'ncat') { newsCat = t.dataset.c; document.querySelectorAll('.nchip').forEach(b => { const on = b.dataset.c === newsCat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); renderNews(); }

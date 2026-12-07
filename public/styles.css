@@ -699,3 +699,17 @@ body[data-view="home"]::before{display:none}
 .gmini__c p{font-size:15px;margin:4px 0;max-width:none}
 .gmini__c .gej{font-size:17px!important;--c:var(--azul)}
 @media (max-width:640px){.guia .gcard{grid-template-columns:1fr}.gcard__img{max-width:120px}}
+/* pregunta y opinión en las noticias */
+.nreto{margin:14px 0 10px;padding:12px 14px;border-radius:14px;background:#f3f8ff;border:2px dashed #bcd3ee}
+.nreto__go{display:flex;align-items:center;gap:8px;width:100%;justify-content:center;padding:10px;border-radius:12px;background:#fff;border:2px solid var(--c,var(--azul));font-weight:800;font-size:16px;color:var(--ink);transition:transform 150ms var(--ease-out)}
+.nreto__go:hover{transform:translateY(-2px)}
+.nreto__go .i{width:20px;height:20px;color:#e0a100}
+.nreto__k{margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)}
+.nreto__q{margin:2px 0 10px;font-weight:800;font-size:17px}
+.nreto__ops{display:grid;gap:8px}
+.nreto .lq__op{font-size:16px;padding:9px 12px}
+.nreto__hint{font-size:14px;color:#b4235a;margin:8px 0 0}
+.nreto__ok{margin:0 0 10px;font-size:15px;color:#14975a;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nreto__done{margin:0;font-size:15px;color:#14975a;display:flex;gap:6px;align-items:center}
+.nreto__ok .i,.nreto__done .i{width:18px;height:18px}
+.nreto__ta{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--grid-strong);border-radius:12px;margin-bottom:10px;resize:vertical}

@@ -10,7 +10,7 @@ async function ensureReset(store) {
 }
 
 const MAX = 8000;
-const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada', 'examen', 'lectura', 'foto', 'racha']);
+const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada', 'examen', 'lectura', 'foto', 'racha', 'noticia']);
 
 export default async (req) => {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
@@ -42,7 +42,7 @@ export default async (req) => {
 function clean(e) {
   const out = {};
   for (const [k, v] of Object.entries(e)) {
-    if (typeof v === 'string') out[k] = v.slice(0, k === 'abierta' ? 600 : 200);
+    if (typeof v === 'string') out[k] = v.slice(0, k === 'abierta' || k === 'opinion' ? 600 : 200);
     else if (typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v;
   }
   return out;

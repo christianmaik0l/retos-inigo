@@ -1,6 +1,30 @@
 {
- "actualizado": "2026-12-06",
+ "actualizado": "2026-12-07",
  "noticias": [
+  {
+   "cat": "ciencia",
+   "titulo": "Lluvia de estrellas: las Gemínidas",
+   "texto": "Esta semana el cielo da uno de sus mejores espectáculos del año: la lluvia de estrellas Gemínidas. Las «estrellas fugaces» son en realidad pedacitos de polvo de un asteroide llamado Faetón que se queman al chocar con el aire. La mejor noche es la del 13 al 14 de diciembre, y este año la Luna casi no estorba.",
+   "dato": "Con cielo muy oscuro se pueden ver más de 100 estrellas fugaces en una hora. ¡No necesitas telescopio!",
+   "fuente": "EarthSky y Space.com",
+   "fecha": "diciembre 2026",
+   "img": {
+    "archivo": "Perseid_Meteor.jpg",
+    "autor": "NASA/Bill Ingalls",
+    "licencia": "Dominio público",
+    "alt": "Una estrella fugaz cruza el cielo de noche lleno de estrellas"
+   },
+   "pregunta": {
+    "q": "¿Qué son en realidad las «estrellas fugaces»?",
+    "ops": [
+     "Estrellas que se caen.",
+     "Pedacitos de polvo que se queman en el aire.",
+     "Aviones con luces."
+    ],
+    "a": 1
+   },
+   "opina": "¿Te gustaría ver la lluvia de estrellas? ¿Con quién la verías y qué pedirías?"
+  },
   {
    "cat": "ciencia",
    "titulo": "Una nave llegó al asteroide que fue chocado a propósito",
@@ -13,7 +37,17 @@
     "autor": "NASA/Johns Hopkins APL",
     "licencia": "Dominio público",
     "alt": "El asteroide Dimorfo, gris y lleno de piedras, fotografiado por la nave DART segundos antes del choque"
-   }
+   },
+   "pregunta": {
+    "q": "¿Para qué chocaron una nave contra el asteroide?",
+    "ops": [
+     "Para ver si podemos desviar una roca peligrosa.",
+     "Para romperlo en pedazos.",
+     "Por accidente."
+    ],
+    "a": 0
+   },
+   "opina": "¿Crees que es buena idea practicar cómo mover asteroides? ¿Por qué?"
   },
   {
    "cat": "ufos",
@@ -27,7 +61,17 @@
     "autor": "Egon Filter",
     "licencia": "CC BY 4.0",
     "alt": "Rayas de luz en el cielo de noche: son satélites que reflejan el sol"
-   }
+   },
+   "pregunta": {
+    "q": "De los reportes de 1952, ¿a cuántos les encontraron explicación?",
+    "ops": [
+     "A ninguno.",
+     "A todos.",
+     "A la mayoría."
+    ],
+    "a": 2
+   },
+   "opina": "Si vieras una luz rara en el cielo, ¿qué harías para saber qué es?"
   },
   {
    "cat": "ciencia",
@@ -41,7 +85,17 @@
     "autor": "NASA/Johns Hopkins APL/Carnegie Institution",
     "licencia": "Dominio público",
     "alt": "Foto de Mercurio en colores, lleno de cráteres"
-   }
+   },
+   "pregunta": {
+    "q": "¿Por qué tardó tanto en llegar la nave?",
+    "ops": [
+     "Porque se perdió.",
+     "Porque tuvo que frenar mucho para no pasarse.",
+     "Porque se descompuso."
+    ],
+    "a": 1
+   },
+   "opina": "Si un año durara 88 días, ¿qué tendría de bueno y qué tendría de malo?"
   },
   {
    "cat": "ufos",
@@ -55,7 +109,17 @@
     "autor": "Jared (Wikimedia Commons)",
     "licencia": "CC BY-SA 3.0",
     "alt": "Acantilados de colores junto al mar en la isla Martha's Vineyard"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué estaban haciendo los cinco hombres cuando vieron el objeto?",
+    "ops": [
+     "Pescando.",
+     "Volando un avión.",
+     "Durmiendo."
+    ],
+    "a": 0
+   },
+   "opina": "¿Qué crees que vieron los pescadores? Explica tu idea."
   },
   {
    "cat": "ciencia",
@@ -69,7 +133,17 @@
     "autor": "NASA (Buzz Aldrin)",
     "licencia": "Dominio público",
     "alt": "Huella de una bota de astronauta en el suelo gris de la Luna"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué le pusieron a la tierra para que crecieran las papas?",
+    "ops": [
+     "Arena del mar.",
+     "Abono de lombrices.",
+     "Pintura."
+    ],
+    "a": 1
+   },
+   "opina": "Si vivieras en la Luna, ¿qué comida te gustaría sembrar y por qué?"
   },
   {
    "cat": "ufos",
@@ -83,7 +157,17 @@
     "autor": "Saffron Blaze",
     "licencia": "CC BY-SA 3.0",
     "alt": "El edificio del Parlamento de Canadá con su torre de reloj"
-   }
+   },
+   "pregunta": {
+    "q": "¿Cómo votaron los diputados de Canadá?",
+    "ops": [
+     "5 a 6.",
+     "11 a 0.",
+     "0 a 11."
+    ],
+    "a": 1
+   },
+   "opina": "¿Crees que los gobiernos deben investigar los OVNIs? ¿Por qué?"
   },
   {
    "cat": "ciencia",
@@ -97,7 +181,17 @@
     "autor": "Schokraie et al. (2012)",
     "licencia": "CC BY 2.5",
     "alt": "Un tardígrado visto con microscopio electrónico"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué hacen los tardígrados cuando se secan?",
+    "ops": [
+     "Se mueren.",
+     "Se hacen bolita y aguantan.",
+     "Se vuelven gigantes."
+    ],
+    "a": 1
+   },
+   "opina": "Si fueras tan resistente como un osito de agua, ¿a dónde te gustaría ir?"
   },
   {
    "cat": "ciencia",
@@ -111,21 +205,17 @@
     "autor": "NASA/JPL",
     "licencia": "Dominio público",
     "alt": "Dibujo de la nave Voyager en el espacio"
-   }
-  },
-  {
-   "cat": "ufos",
-   "titulo": "El gobierno de Estados Unidos mostró más archivos de OVNIs",
-   "texto": "En noviembre se hicieron públicos 43 archivos nuevos sobre cosas que pilotos y soldados vieron en el cielo y no supieron explicar: 40 documentos y 3 videos. Ojo: que algo no se pueda explicar no quiere decir que sean extraterrestres. Los científicos siguen investigando qué podrían ser.",
-   "dato": "OVNI quiere decir Objeto Volador No Identificado: algo que todavía no sabemos qué es.",
-   "fuente": "EarthSky",
-   "fecha": "noviembre 2026",
-   "img": {
-    "archivo": "Lenticular_clouds_in_High_Arctic_photo-montage.jpg",
-    "autor": "Mbz1",
-    "licencia": "GFDL",
-    "alt": "Nubes lenticulares con forma de platillo volador"
-   }
+   },
+   "pregunta": {
+    "q": "¿Cuánto tardan en llegar los mensajes de la Voyager 1?",
+    "ops": [
+     "Un segundo.",
+     "Una hora.",
+     "Un día completo."
+    ],
+    "a": 2
+   },
+   "opina": "Si pudieras mandar un mensaje en la Voyager, ¿qué le dirías a alguien de otro planeta?"
   },
   {
    "cat": "dinos",
@@ -139,7 +229,17 @@
     "autor": "Steveoc 86",
     "licencia": "CC BY-SA 3.0",
     "alt": "Dibujo del cráneo de un Spinosaurus"
-   }
+   },
+   "pregunta": {
+    "q": "¿Para qué eran sus dientes?",
+    "ops": [
+     "Para atrapar peces resbalosos.",
+     "Para comer hojas.",
+     "Para romper piedras."
+    ],
+    "a": 0
+   },
+   "opina": "Si encontraras un dinosaurio nuevo, ¿cómo lo llamarías y por qué?"
   },
   {
    "cat": "ciencia",
@@ -153,7 +253,17 @@
     "autor": "NASA/JHUAPL/SwRI/Alex Parker",
     "licencia": "Dominio público",
     "alt": "Plutón en sus colores reales, visto por la nave New Horizons"
-   }
+   },
+   "pregunta": {
+    "q": "¿Por qué es tan difícil ver ese planeta enano?",
+    "ops": [
+     "Porque es muy pequeño y brillante.",
+     "Porque está muy lejos y es muy oscuro.",
+     "Porque está detrás del Sol."
+    ],
+    "a": 1
+   },
+   "opina": "¿Qué nombre le pondrías a un planeta nuevo? Explica por qué."
   },
   {
    "cat": "fantasmas",
@@ -167,7 +277,17 @@
     "autor": "NASA/Viking 1",
     "licencia": "Dominio público",
     "alt": "La «cara en Marte»: una montaña que parece una cara por las sombras"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué era el «fantasma» de la foto?",
+    "ops": [
+     "Un gato.",
+     "Una sábana.",
+     "La luz de la luna en el piso mojado."
+    ],
+    "a": 2
+   },
+   "opina": "¿Alguna vez algo te dio miedo y luego descubriste que era algo normal? Cuéntalo."
   },
   {
    "cat": "dinos",
@@ -181,7 +301,17 @@
     "autor": "Ballista",
     "licencia": "GFDL",
     "alt": "Escultura de la cabeza de un troodóntido en el Museo de Historia Natural de Londres"
-   }
+   },
+   "pregunta": {
+    "q": "¿De qué animales de hoy era pariente?",
+    "ops": [
+     "De los peces.",
+     "De las aves.",
+     "De los perros."
+    ],
+    "a": 1
+   },
+   "opina": "¿Te sorprende que las aves vengan de los dinosaurios? ¿Por qué?"
   },
   {
    "cat": "dinos",
@@ -195,7 +325,17 @@
     "autor": "James St. John",
     "licencia": "CC BY 2.0",
     "alt": "Fósil de un reptil marino llamado ictiosaurio"
-   }
+   },
+   "pregunta": {
+    "q": "¿Por qué es tan especial este fósil?",
+    "ops": [
+     "Porque se ven partes blandas como el estómago.",
+     "Porque es el más grande.",
+     "Porque todavía está vivo."
+    ],
+    "a": 0
+   },
+   "opina": "Si fueras paleontólogo, ¿qué fósil te gustaría encontrar?"
   },
   {
    "cat": "clima",
@@ -209,7 +349,17 @@
     "autor": "NASA",
     "licencia": "Dominio público",
     "alt": "Imagen de satélite de un río atmosférico"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué es un «río atmosférico»?",
+    "ops": [
+     "Un río que corre por la calle.",
+     "Una banda de vapor de agua que viaja por el cielo.",
+     "Un río debajo de la tierra."
+    ],
+    "a": 1
+   },
+   "opina": "¿Qué podemos hacer en casa para estar preparados cuando llueve mucho?"
   },
   {
    "cat": "clima",
@@ -223,7 +373,17 @@
     "autor": "Grant W. Goodge / NOAA",
     "licencia": "Dominio público",
     "alt": "Un perro de sol junto al sol al atardecer"
-   }
+   },
+   "pregunta": {
+    "q": "¿Qué causa el «perro de sol»?",
+    "ops": [
+     "La luz atraviesa cristalitos de hielo.",
+     "Hay dos soles de verdad.",
+     "Un avión con luces."
+    ],
+    "a": 0
+   },
+   "opina": "¿Cuál fenómeno del cielo te gustaría ver en persona? ¿Por qué?"
   }
  ]
 }
