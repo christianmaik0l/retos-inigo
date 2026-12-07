@@ -691,6 +691,23 @@ function viewHome() {
     <div class="hero__facts" data-e style="--d:640">${examBanner()}${wordsHTML()}</div>
   </section>
 
+  <section class="section paper" id="temas" aria-labelledby="temas-title">
+    <div class="section__in">
+      <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
+        <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
+      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' || k === 'ingles' ? 'wide' : ''}">
+        <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
+          <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
+          <span class="tcard__body">
+            <span class="tcard__t">${t.name}</span>
+            <span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">${t.sub}</span>
+            ${k !== 'mix' ? `<span class="tcard__lv">Nivel ${S.levels[k]} de 3 <span class="level">${[1, 2, 3].map(n => `<i class="${n <= S.levels[k] ? 'on' : ''}"></i>`).join('')}</span></span>` : `<span class="tcard__lv">Sumas, tablas, división y problemas mezclados</span>`}
+          </span>
+        </button></li>`).join('')}</ul>
+    </div>
+  </section>
+
   <section class="wx" id="clima" aria-labelledby="wx-title">
     <div class="section__in">
       <div class="wx__top">
@@ -710,22 +727,6 @@ function viewHome() {
         <p>Lo más interesante de ciencia, OVNIs, fantasmas, dinosaurios y clima, explicado para ti.</p></div>
       <div class="ncats" role="group" aria-label="Elegir tema de noticias">${Object.entries(NCAT).map(([k, c]) => `<button class="nchip ${k === newsCat ? 'on' : ''}" data-act="ncat" data-c="${k}" style="--c:${c.c}" aria-pressed="${k === newsCat}">${c.n}</button>`).join('')}</div>
       <div class="ngrid" id="ngrid"><p class="muted">Cargando noticias…</p></div>
-    </div>
-  </section>
-  <section class="section paper" id="temas" aria-labelledby="temas-title">
-    <div class="section__in">
-      <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
-        <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
-      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' || k === 'ingles' ? 'wide' : ''}">
-        <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
-          <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
-          <span class="tcard__body">
-            <span class="tcard__t">${t.name}</span>
-            <span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
-            <span class="tcard__s">${t.sub}</span>
-            ${k !== 'mix' ? `<span class="tcard__lv">Nivel ${S.levels[k]} de 3 <span class="level">${[1, 2, 3].map(n => `<i class="${n <= S.levels[k] ? 'on' : ''}"></i>`).join('')}</span></span>` : `<span class="tcard__lv">Sumas, tablas, división y problemas mezclados</span>`}
-          </span>
-        </button></li>`).join('')}</ul>
     </div>
   </section>
   <section class="section paper datos-sec" id="datos" aria-labelledby="datos-title">

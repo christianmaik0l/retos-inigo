@@ -628,3 +628,5 @@ body[data-view="home"]::before{display:none}
 .wx__credit a{color:inherit}
 @media (max-width:1100px){.wxdays{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:760px){.wx__top{grid-template-columns:1fr}.wxdays{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.word__say svg,.word__say .i{width:22px;height:22px;stroke:var(--ink)!important;color:var(--ink)!important}
+#temas{padding-top:clamp(40px,5vw,64px)}
