@@ -2,6 +2,30 @@
  "actualizado": "2026-12-07",
  "noticias": [
   {
+   "cat": "tijuana",
+   "titulo": "Tijuana se llena de luces: regresa la villa navideña con nieve",
+   "texto": "En Tijuana abrió otra vez «Christmas Dreams Experience», una villa navideña que este año cumple seis años. Tiene más de 850 mil luces, un árbol de Navidad gigante, espectáculos con nieve artificial, la casa de Santa Claus y hasta un espacio del Grinch. Está abierta de 5 a 9 de la noche hasta el 30 de diciembre.",
+   "dato": "850 mil luces son muchísimas: si prendieras una cada segundo, ¡tardarías casi 10 días sin parar!",
+   "fuente": "Cotuco vía Diario Tijuana y El Portavoz",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "TJ_aerial.jpg",
+    "autor": "Jason Pratt",
+    "licencia": "CC BY 2.0",
+    "alt": "Tijuana vista desde un avión, con el mar al fondo"
+   },
+   "pregunta": {
+    "q": "¿Cuántas luces tiene la villa navideña?",
+    "ops": [
+     "850",
+     "Más de 850 mil",
+     "Cien"
+    ],
+    "a": 1
+   },
+   "opina": "Si tú hicieras una villa navideña en Tijuana, ¿qué le pondrías? Explica por qué."
+  },
+  {
    "cat": "ciencia",
    "titulo": "Lluvia de estrellas: las Gemínidas",
    "texto": "Esta semana el cielo da uno de sus mejores espectáculos del año: la lluvia de estrellas Gemínidas. Las «estrellas fugaces» son en realidad pedacitos de polvo de un asteroide llamado Faetón que se queman al chocar con el aire. La mejor noche es la del 13 al 14 de diciembre, y este año la Luna casi no estorba.",

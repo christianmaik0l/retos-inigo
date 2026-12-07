@@ -664,7 +664,7 @@ function paintWeather(d) {
   }).join('');
 }
 const NCAT = {
-  todas: { n: 'Todas', c: 'var(--ink)' }, ciencia: { n: 'Ciencia', c: 'var(--azul)', i: 'orbit' }, ufos: { n: 'OVNIs', c: 'var(--turquesa)', i: 'ufo' },
+  todas: { n: 'Todas', c: 'var(--ink)' }, tijuana: { n: 'Tijuana', c: 'var(--rosa)', i: 'flag' }, ciencia: { n: 'Ciencia', c: 'var(--azul)', i: 'orbit' }, ufos: { n: 'OVNIs', c: 'var(--turquesa)', i: 'ufo' },
   fantasmas: { n: 'Fantasmas', c: '#5a6472', i: 'ghost' }, dinos: { n: 'Dinosaurios y fósiles', c: 'var(--naranja)', i: 'bone' }, clima: { n: 'Clima', c: 'var(--verde)', i: 'storm' },
 };
 let newsCat = 'todas', NEWS = null;
