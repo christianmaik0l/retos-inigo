@@ -83,6 +83,17 @@ body::before{display:none}
 .viernes.hoy{background:#ffd84d;color:#1f2b38;font-weight:700}
 .examp{margin-top:16px;padding:12px 14px;border-radius:12px;background:#eef4fd}
 .examp p{margin:3px 0;font-size:15px;max-width:none}
+.fpend{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--grid)}
+.fimg img{width:150px;height:200px;object-fit:cover;border-radius:12px;border:1px solid var(--grid);display:block}
+.fkey{background:#f3f8ff;border-radius:10px;padding:8px 10px;font-size:16px;margin:8px 0}
+.fkey span{display:block;font-size:13px;color:#5b6b7d;font-weight:700}
+.fnota{width:100%;padding:10px 12px;border:2px solid var(--grid);border-radius:10px;font:inherit;font-size:15px;margin-bottom:10px}
+.fbtns{display:flex;gap:8px;flex-wrap:wrap}
+.fdone{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fdone li{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.badge{font-size:14px;background:#ffe9a8;border-radius:999px;padding:2px 10px;vertical-align:middle;font-family:var(--font-ui,inherit)}
+.rachap{margin:12px 0 0;font-size:16px}
+@media (max-width:560px){.fpend{grid-template-columns:1fr}.fimg img{width:100%;height:auto}}
 </style>
 </head>
 <body data-view="parent">
@@ -102,6 +113,7 @@ body::before{display:none}
   <div id="dash" hidden></div>
 </main>
 
+<script src="lee-data.js"></script>
 <script>
 {
 const I = {
@@ -120,7 +132,13 @@ async function load() {
   const r = await fetch('/api/panel', { headers: { 'x-pin': pin }, cache: 'no-store' });
   if (r.status === 401) throw new Error('pin');
   if (!r.ok) throw new Error('red');
-  return r.json();
+  const d = await r.json();
+  try { const f = await fetch('/api/fotos', { cache: 'no-store' }); d.fotos = f.ok ? (await f.json()).fotos || [] : []; } catch { d.fotos = []; }
+  return d;
+}
+async function grade(id, estado, nota) {
+  await fetch('/api/fotos', { method: 'PATCH', headers: { 'x-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, nota }) });
+  tick();
 }
 async function act(body) {
   await fetch('/api/panel', { method: 'POST', headers: { 'x-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -154,6 +172,10 @@ function line(e) {
     case 'fin': return ['ok', 'flag', `Terminó la ronda de <b>${esc(e.tema)}</b>: ${esc(e.aciertos)}/10 resueltos, ${esc(e.primera)} a la primera, +${esc(e.ganados)} puntos`];
     case 'jornada': return ['ok', 'flag', `Terminó su jornada (${esc(e.ptsHoy ?? 0)} puntos, ${esc(e.rondasHoy ?? 0)} rondas)<span class="refl"><b>Lo más difícil:</b> ${esc(e.dificil)}<br><b>Lo más fácil:</b> ${esc(e.facil)}<br><b>Está agradecido por:</b> ${esc(e.gracias)}</span>`];
     case 'examen': return ['info', 'flag', `Hizo el examen del viernes: <b>${esc(e.puntaje)}/${esc(e.total)}</b><span class="refl"><b>Debe estudiar:</b> ${esc(e.estudiar)}<br><b>Por tema:</b> ${esc(e.temas)}</span>`];
+    case 'lectura': return ['ok', 'flag', `Leyó <b>${esc(e.titulo)}</b>: ${esc(e.aciertos)}/${esc(e.total)} preguntas a la primera, +${esc(e.ganados)} puntos<span class="refl"><b>${esc(e.pregunta)}</b><br>«${esc(e.abierta)}»</span>`];
+    case 'foto': return ['info', 'eye', `Mandó la foto de su hoja <b>${esc(e.titulo)}</b> · revísala arriba en «Hojas del cuaderno»`];
+    case 'calificada': return ['gift', 'check', `Calificaste su hoja <b>${esc(e.titulo)}</b>: ${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[e.estado])}${e.pts ? ` (+${esc(e.pts)} puntos)` : ''}`];
+    case 'racha': return ['gift', 'flag', `Racha de <b>${esc(e.dias)} ${+e.dias === 1 ? 'día' : 'días'}</b> seguidos: +${esc(e.bono)} puntos extra`];
     case 'canje': return ['gift', 'gift', `Canjeó un vale de <b>${esc(e.robux)} Robux</b> (${esc(e.code)})`];
     default: return ['info', 'play', esc(e.t)];
   }
@@ -173,12 +195,12 @@ function daySummary(list) {
   let active = 0;
   for (let i = 1; i < list.length; i++) { const g = list[i].at - list[i - 1].at; if (g < 5 * 60e3) active += g; }
   return {
-    rondas: list.filter(e => e.t === 'fin').length,
+    rondas: list.filter(e => e.t === 'fin' || e.t === 'lectura').length,
     resp: resp.length,
     ok: resp.filter(e => e.ok).length,
     pct: firsts.length ? Math.round(firsts.filter(e => e.ok).length / firsts.length * 100) : null,
     min: Math.round(active / 60e3),
-    pts: list.filter(e => e.t === 'fin').reduce((a, e) => a + (+e.ganados || 0), 0),
+    pts: list.filter(e => e.t === 'fin' || e.t === 'lectura').reduce((a, e) => a + (+e.ganados || 0), 0),
     sol: list.filter(e => e.t === 'solucion').length,
   };
 }
@@ -214,6 +236,21 @@ function breakdown(ev, now) {
   return { good, bad, total: firsts.length };
 }
 
+const PAPEL = Object.fromEntries((window.LEE?.papel || []).map(e => [e.id, e]));
+function fotosCard(fotos) {
+  if (!fotos.length) return '<section class="pcard"><h2>Hojas del cuaderno</h2><p class="empty">Cuando Iñigo mande la foto de una hoja escrita a mano, aparece aquí para que la califiques.</p></section>';
+  const pend = fotos.filter(f => f.estado === 'pendiente'), done = fotos.filter(f => f.estado !== 'pendiente').slice(-6).reverse();
+  const img = f => `<a href="/api/fotos?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener" class="fimg"><img src="/api/fotos?id=${encodeURIComponent(f.id)}" alt="Hoja de Iñigo: ${esc(f.titulo)}" loading="lazy"></a>`;
+  return `<section class="pcard fotos"><h2>Hojas del cuaderno${pend.length ? ` <span class="badge">${pend.length} por revisar</span>` : ''}</h2>
+    ${pend.map(f => { const e = PAPEL[f.clave]; return `<div class="fpend">${img(f)}<div>
+      <p><b>${esc(f.titulo)}</b> · ${dayLabel(dayKey(f.at))}, ${hhmm(f.at)}</p>
+      ${e ? `<p class="fkey"><span>${e.libre ? 'Qué revisar' : 'Así debe quedar'}:</span> ${esc(e.con)}</p>` : ''}
+      <input class="fnota" data-nota="${f.id}" placeholder="Nota para Iñigo (opcional)" maxlength="300">
+      <div class="fbtns"><button class="btn" data-grade="bien" data-id="${f.id}">Bien · +30</button><button class="small-btn" data-grade="casi" data-id="${f.id}">Casi · +15</button><button class="small-btn" data-grade="repetir" data-id="${f.id}">Que la repita</button></div>
+    </div></div>`; }).join('')}
+    ${done.length ? `<h3 class="feedh">Ya calificadas</h3><ul class="fdone">${done.map(f => `<li><a href="/api/fotos?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.titulo)}</a><span>${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[f.estado])}${f.pts ? ` · +${f.pts}` : ''}</span></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
 function render(d) {
   const st = d.estado || {}, ev = d.eventos || [], vales = d.vales || [];
   const online = st.visto && d.ahora - st.visto < 50e3 && st.vista !== 'fuera';
@@ -230,7 +267,7 @@ function render(d) {
   const week = ev.filter(e => e.t === 'respuesta' && e.intento === 1 && e.at > d.ahora - 7 * 86400e3);
   const byTema = {};
   for (const e of week) { const t = (byTema[e.tema] ||= { n: 0, ok: 0 }); t.n++; if (e.ok) t.ok++; }
-  const colors = { 'Inglés': 'var(--turquesa)', 'Sumas y restas': 'var(--azul)', 'Tablas de multiplicar': 'var(--verde)', 'División': 'var(--naranja)', 'Problemas': 'var(--rosa)' };
+  const colors = { 'Lectura': '#0b8793', 'Puntuación': '#c2362b', 'Inglés': 'var(--turquesa)', 'Sumas y restas': 'var(--azul)', 'Tablas de multiplicar': 'var(--verde)', 'División': 'var(--naranja)', 'Problemas': 'var(--rosa)' };
   const pend = vales.filter(v => !v.paid);
   const cfg = d.config || { rp: 100, rr: 80 }, prog = d.progreso || {};
   const pagos = d.pagos || [];
@@ -252,7 +289,9 @@ function render(d) {
           <div class="kpi"><b>${playing && st.rondaDesde ? Math.max(1, Math.round((d.ahora - st.rondaDesde) / 60e3)) + ' min' : '—'}</b><span>en esta ronda</span></div>
           <div class="kpi"><b>${Math.max(d.progreso?.points || 0, st.puntos || 0).toLocaleString('es-MX')}</b><span>puntos</span></div>
         </div>
+        ${(() => { const r = (d.progreso || {}).racha; if (!r || !r.n) return ''; const y = new Date(d.ahora - 864e5), vivo = r.day === dayKey(d.ahora) || r.day === dayKey(y); return `<p class="rachap">🔥 ${vivo ? `Racha de <b>${r.n} ${r.n === 1 ? 'día' : 'días'}</b> seguidos${r.day === dayKey(d.ahora) ? ' (hoy ya practicó)' : ' · si practica hoy, sigue'}` : `Su racha de ${r.n} días se cortó`}</p>`; })()}
       </section>
+      ${fotosCard(d.fotos || [])}
 
       <section class="pcard">
         <div class="days" role="tablist" aria-label="Elegir día">${(keys.includes(todayK) ? keys : [todayK, ...keys]).map(k => `<button role="tab" class="daychip ${k === selDay ? 'on' : ''}" aria-selected="${k === selDay}" data-day="${k}">${dayLabel(k)}</button>`).join('')}</div>
@@ -336,6 +375,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'payForm') { e.preventDefault(); const r = +$('#payAmt').value; if (r > 0) { e.target.querySelector('button').disabled = true; $('#payAmt').blur(); act({ accion: 'pago', robux: r }); } }
   if (e.target.id === 'rateForm') { e.preventDefault(); const rp = +$('#rp').value, rr = +$('#rr').value; if (rp >= 10 && rr >= 1) { e.target.closest('details').open = false; act({ accion: 'config', rp, rr }); } }
 });
+document.addEventListener('click', e => { const g = e.target.closest('[data-grade]'); if (g) { const id = g.dataset.id; g.closest('.fbtns').querySelectorAll('button').forEach(b => b.disabled = true); grade(id, g.dataset.grade, (document.querySelector(`[data-nota="${id}"]`)?.value || '').trim()); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { b.disabled = true; act({ accion: 'pagar', code: b.dataset.pay }); } });
 if (pin) start(); else $('#pin').focus();
 }

@@ -10,7 +10,7 @@ async function ensureReset(store) {
 }
 
 const MAX = 8000;
-const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada', 'examen']);
+const TIPOS = new Set(['abrir', 'pulso', 'ronda', 'respuesta', 'pista', 'solucion', 'fin', 'canje', 'salir', 'jornada', 'examen', 'lectura', 'foto', 'racha']);
 
 export default async (req) => {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
@@ -27,7 +27,7 @@ export default async (req) => {
   if (ev.rp) estado.rp = ev.rp; if (ev.rr) estado.rr = ev.rr;
   if (ev.t === 'ronda') Object.assign(estado, { tema: ev.tema, nivel: ev.nivel, hoja: 1, rondaDesde: now, aciertos: 0 });
   if (ev.t === 'respuesta') { estado.hoja = ev.hoja; if (ev.ok) estado.aciertos = (estado.aciertos || 0) + 1; }
-  if (ev.t === 'fin' || ev.t === 'salir') Object.assign(estado, { tema: null, hoja: null });
+  if (ev.t === 'fin' || ev.t === 'salir' || ev.t === 'lectura') Object.assign(estado, { tema: null, hoja: null });
   if (ev.t === 'canje') { const v = (await store.get('vales', { type: 'json' })) || []; v.push({ code: ev.code, robux: ev.robux, at: now, paid: false }); await store.setJSON('vales', v); }
   await store.setJSON('estado', estado);
 
@@ -42,7 +42,7 @@ export default async (req) => {
 function clean(e) {
   const out = {};
   for (const [k, v] of Object.entries(e)) {
-    if (typeof v === 'string') out[k] = v.slice(0, 200);
+    if (typeof v === 'string') out[k] = v.slice(0, k === 'abierta' ? 600 : 200);
     else if (typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v;
   }
   return out;

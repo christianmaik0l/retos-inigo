@@ -28,7 +28,7 @@ const icon = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidde
 const KEY = 'inigo-cuaderno-v1';
 const DEFAULT = {
   points: 0, earned: 0, rounds: 0, markerIdx: 0,
-  levels: { suma: 1, mult: 1, div: 1, prob: 1, ingles: 1 },
+  levels: { suma: 1, mult: 1, div: 1, prob: 1, ingles: 1, punt: 1 },
   vales: [],
   settings: { ratePts: 100, rateRobux: 80, pin: null, sound: true, voice: true, tts: true, datos: [
     { q: '¿En dónde vives?', a: 'Tijuana' },
@@ -83,7 +83,7 @@ const NUMS = ['points', 'earned', 'rounds', 'robux'];
 async function syncCloud(push) {
   if (!LIVE) return;
   try {
-    const prog = { epoch: EPOCH, points: S.points, earned: S.earned, rounds: S.rounds, robux: S.robux, levels: S.levels };
+    const prog = { epoch: EPOCH, points: S.points, earned: S.earned, rounds: S.rounds, robux: S.robux, levels: S.levels, racha: S.racha, lect: Object.fromEntries(Object.entries(S.lect || {}).map(([k, v]) => [k, v.ok])) };
     const r = await fetch('/api/progreso', push
       ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ progreso: prog }), keepalive: true }
       : { cache: 'no-store' });
@@ -92,11 +92,14 @@ async function syncCloud(push) {
     if (p.epoch === EPOCH) {
       for (const k of NUMS) if ((p[k] || 0) > (S[k] || 0)) { S[k] = p[k]; changed = true; }
       for (const [k, v] of Object.entries(p.levels || {})) if (v > (S.levels[k] || 1)) { S.levels[k] = v; changed = true; }
+      if (p.racha && p.racha.day && (!S.racha || p.racha.day > S.racha.day || (p.racha.day === S.racha.day && p.racha.n > S.racha.n))) { S.racha = p.racha; changed = true; }
+      S.lect = S.lect || {};
+      for (const [k, v] of Object.entries(p.lect || {})) if (!S.lect[k] || v > S.lect[k].ok) { const l = LEE.lecturas.find(x => x.id === k); if (l) { S.lect[k] = { ok: v, total: l.preguntas.length, at: S.lect[k]?.at || 0 }; changed = true; } }
     }
     if (d.config && (S.settings.ratePts !== d.config.rp || S.settings.rateRobux !== d.config.rr)) { S.settings.ratePts = d.config.rp; S.settings.rateRobux = d.config.rr; changed = true; }
     if (typeof d.pagado === 'number' && d.pagado !== S.robuxPaid) { S.robuxPaid = d.pagado; changed = true; }
     if (changed) { saveLocal(); refreshCounters(); }
-    if (!push && NUMS.some(k => (S[k] || 0) > (p[k] || 0))) syncCloud(true);
+    if (!push && (NUMS.some(k => (S[k] || 0) > (p[k] || 0)) || (S.racha && (!p.racha || S.racha.day > p.racha.day)))) syncCloud(true);
   } catch {}
 }
 function refreshCounters() {
@@ -452,6 +455,7 @@ const TOPICS = {
   div: { name: 'División', sub: 'Repartos exactos', sym: '÷', c: 'var(--naranja)', gen: genDiv },
   prob: { name: 'Problemas', sub: 'Dinero, reloj, fracciones y Luna', sym: '?', c: 'var(--rosa)', gen: genProb },
   mix: { name: 'Reto sorpresa', sub: 'Un poco de todo', sym: '+×', c: 'var(--ink)', gen: null },
+  punt: { name: 'Puntuación', sub: 'Acentos, puntos, comas y signos', sym: '.,', c: '#c2362b', gen: genPunt },
   ingles: { name: 'Inglés', sub: 'Colores, números, animales, familia y frases', sym: 'Aa', c: 'var(--turquesa)', gen: genIngles },
   datos: { name: 'Mis datos', sub: 'Dónde vives, tus papás, tu escuela', sym: '?', c: 'var(--rosa)', gen: null },
 };
@@ -600,6 +604,7 @@ function goalHTML() {
   return `<div class="goalcard__row"><b>Nivel ${lvl}</b><small>Te faltan ${fmt(next - e)} puntos para el nivel ${lvl + 1}</small></div>
     <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance al siguiente nivel"><span style="width:calc(${pct}% - 6px)"></span></div>
     <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>
+    ${rachaHTML()}
     ${fridayNote()}`;
 }
 
@@ -687,7 +692,7 @@ function viewHome() {
     <div class="hero__in">
       <div>
         <h1 id="hero-title"><span class="ln" data-e style="--d:0">Los retos</span><span class="ln" data-e style="--d:120">de <span class="hl">Iñigo</span></span></h1>
-        <p class="hero__lead" data-e style="--d:280">Matemáticas de 3° e inglés con Luna. Cada reto que resuelves te da puntos y Robux.</p>
+        <p class="hero__lead" data-e style="--d:280">Matemáticas, lectura, escritura e inglés con Luna. Cada reto que resuelves te da puntos y Robux.</p>
         <div class="hero__cta" data-e style="--d:400">
           <button class="btn light" data-act="topics">Elegir un reto ${icon('arrow')}</button>
           <button class="btn line" data-act="start" data-topic="mix">Reto sorpresa</button>
@@ -696,7 +701,7 @@ function viewHome() {
       </div>
       <div class="hero__art" data-e style="--d:150">
         <figure class="frame" style="margin:0"><video class="luna-vid" src="assets/luna/luna-animada.mp4" poster="assets/luna/luna-animada.jpg" autoplay muted loop playsinline preload="auto" aria-label="Luna, la perrita de Iñigo, animada" width="640" height="640"></video><figcaption>Luna</figcaption></figure>
-        <p class="bubble pop" style="--d:900">¡Hola, Iñigo! ¿Listo para unos retos?</p>
+        <p class="bubble pop" style="--d:900">${rachaState().rota ? '¡Te extrañé, Iñigo! Hoy empezamos una racha nueva.' : '¡Hola, Iñigo! ¿Listo para unos retos?'}</p>
         <div class="badge pop" style="--d:1100" aria-hidden="true"><b>+10</b><span>puntos</span></div>
         <div class="hero__avatar pop" style="--d:700"><img src="assets/avatar.webp" alt="El personaje de Roblox de Iñigo" width="312" height="380"></div>
       </div>
@@ -708,7 +713,7 @@ function viewHome() {
     <div class="section__in">
       <div class="section__head"><h2 id="temas-title">Elige tu reto</h2>
         <p>Cada ronda son 10 hojas. Si aciertas 8 a la primera, subes de nivel en ese tema.</p></div>
-      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos').map(([k, t]) => `<li class="${k === 'mix' || k === 'ingles' ? 'wide' : ''}">
+      <ul class="tgrid">${Object.entries(TOPICS).filter(([k]) => k !== 'datos' && k !== 'punt').map(([k, t]) => `<li class="${k === 'mix' || k === 'ingles' ? 'wide' : ''}">
         <button class="tcard" style="--c:${t.c}" data-act="start" data-topic="${k}">
           <span class="tcard__face" aria-hidden="true"><span>${FACES[k]}</span></span>
           <span class="tcard__body">
@@ -718,6 +723,35 @@ function viewHome() {
             ${k !== 'mix' ? `<span class="tcard__lv">Nivel ${S.levels[k]} de 3 <span class="level">${[1, 2, 3].map(n => `<i class="${n <= S.levels[k] ? 'on' : ''}"></i>`).join('')}</span></span>` : `<span class="tcard__lv">Sumas, tablas, división y problemas mezclados</span>`}
           </span>
         </button></li>`).join('')}</ul>
+    </div>
+  </section>
+
+  <section class="section paper" id="lee" aria-labelledby="lee-title">
+    <div class="section__in">
+      <div class="section__head"><h2 id="lee-title">Lee y escribe</h2>
+        <p>Escucha las lecturas, contesta las preguntas y practica los puntos, las comas y los acentos.</p></div>
+      <ul class="tgrid">
+        <li><button class="tcard" style="--c:var(--turquesa)" data-act="lecturas">
+          <span class="tcard__face" aria-hidden="true"><span>Había una vez…</span></span>
+          <span class="tcard__body"><span class="tcard__t">Lecturas</span><span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">${LEE.lecturas.length} cuentos con audio y preguntas</span>
+            <span class="tcard__lv">${Object.keys(S.lect || {}).length} de ${LEE.lecturas.length} leídas</span></span></button></li>
+        <li><button class="tcard" style="--c:#c2362b" data-act="start" data-topic="punt">
+          <span class="tcard__face" aria-hidden="true"><span>¿Qué? Sí, ¡ya!</span></span>
+          <span class="tcard__body"><span class="tcard__t">Puntuación</span><span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">Acentos, puntos, comas y signos</span>
+            <span class="tcard__lv">Nivel ${S.levels.punt} de 3 <span class="level">${[1, 2, 3].map(n => `<i class="${n <= S.levels.punt ? 'on' : ''}"></i>`).join('')}</span></span></span></button></li>
+        <li><button class="tcard" style="--c:var(--naranja)" data-act="cuaderno">
+          <span class="tcard__face" aria-hidden="true"><span>✏️ + 📷</span></span>
+          <span class="tcard__body"><span class="tcard__t">Mi cuaderno</span><span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">Corrige el texto a mano y manda la foto</span>
+            <span class="tcard__lv">30 puntos por hoja aprobada</span></span></button></li>
+        <li><button class="tcard" style="--c:var(--azul)" data-act="guia">
+          <span class="tcard__face" aria-hidden="true"><span>.  ,  ´</span></span>
+          <span class="tcard__body"><span class="tcard__t">Aprende</span><span class="tcard__go" aria-hidden="true">${icon('arrow')}</span>
+            <span class="tcard__s">Cómo se usan el punto, la coma y el acento</span>
+            <span class="tcard__lv">Con ejemplos y trucos</span></span></button></li>
+      </ul>
     </div>
   </section>
 
@@ -795,7 +829,7 @@ function problemHTML() {
   if (p.layout === 'text') return `<p class="ask">${p.label || ''}</p><p class="story">${escH(p.ask)}</p>
     <form class="txtans" id="txtForm" autocomplete="off"><input id="txt" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Tu respuesta" placeholder="Escribe aquí">
     <button class="btn" type="submit">${icon('check')} Comprobar</button></form>`;
-  if (p.sub) return `<p class="ask">Inglés</p><p class="story">${p.ask}</p>${p.figure}`;
+  if (p.sub) return `<p class="ask">${p.label || 'Inglés'}</p><p class="story">${p.ask}</p>${p.figure}`;
   return `<p class="ask">${p.ask}</p>${p.figure}`;
 }
 function viewPlay() {
@@ -807,7 +841,7 @@ function viewPlay() {
     <div class="board ${text ? 'one' : ''}">
       <div class="problem" id="problem">${problemHTML()}<div class="stamp" id="stamp"></div><p class="feedback" id="fb" aria-live="assertive"></p></div>
       ${text ? '' : choice
-        ? `<div class="choices" role="group" aria-label="Opciones">${p.choices.map((c, i) => `<button class="choice" data-act="choose" data-v="${c}" aria-keyshortcuts="${i + 1}">${c}</button>`).join('')}</div>`
+        ? `<div class="choices ${p.long ? 'long' : ''}" role="group" aria-label="Opciones">${p.choices.map((c, i) => `<button class="choice" data-act="choose" data-v="${escH(c)}" aria-keyshortcuts="${i + 1}">${escH(c)}</button>`).join('')}</div>`
         : `<div class="pad" role="group" aria-label="Teclado de números">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map(n => `<button class="key" data-act="key" data-k="${n}">${n}</button>`).join('')}
             <button class="key del" data-act="key" data-k="del" aria-label="Borrar">${icon('del')}</button><button class="key" data-act="key" data-k="0">0</button>
             <button class="key" data-act="key" data-k="clr" aria-label="Borrar todo" style="font-size:20px;font-family:var(--font-ui)">C</button>
@@ -943,6 +977,7 @@ function finishRound() {
   let bonus = 10; if (R.firstTry === R.total) bonus += 20;
   addPoints(bonus); R.earned += bonus;
   S.rounds++; today().rounds++;
+  const bonoRacha = bumpRacha(); R.earned += bonoRacha;
   track('fin', { tema: TOPICS[R.topic].name, aciertos: ok, primera: R.firstTry, ganados: R.earned + 0 });
   let levelMsg = '';
   const lv = t => {
@@ -962,7 +997,8 @@ function finishRound() {
       <div class="stat"><b>${R.firstTry}</b><span>a la primera</span></div>
       <div class="stat"><b>+${R.earned}</b><span>puntos ganados</span></div>
     </div>
-    <p class="muted" style="margin-bottom:24px">Incluye ${bonus} puntos por terminar la ronda${R.firstTry === R.total ? ', con premio de ronda perfecta' : ''}.</p>
+    <p class="muted" style="margin-bottom:12px">Incluye ${bonus} puntos por terminar la ronda${R.firstTry === R.total ? ', con premio de ronda perfecta' : ''}.</p>
+    ${rachaMsg(bonoRacha)}<div style="height:12px"></div>
     <div class="row-actions"><button class="btn" data-act="start" data-topic="${R.topic}">${icon('again')} Otra ronda</button>
       <button class="btn ghost" data-act="robux">${icon('gift')} Ver mis Robux</button></div></div>`;
   R = null;
@@ -1159,6 +1195,330 @@ function readDatos() {
   S.settings.datos = rows.map(r => ({ q: r.querySelector('[data-dq]').value.trim(), a: r.querySelector('[data-da]').value.trim() })).filter(d => d.q);
 }
 
+/* ---------------- racha diaria ---------------- */
+// Cada día seguido que termina una ronda o una lectura gana un bono que crece (+5, +10, +15… hasta +30).
+// Si se salta un día, la racha empieza de nuevo, pero nunca pierde lo que ya ganó.
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const yesterdayIso = () => { const d = new Date(); d.setDate(d.getDate() - 1); return isoDay(d); };
+function rachaState() {
+  const r = S.racha || { n: 0, day: '' };
+  if (r.day === isoDay()) return { n: r.n, hoy: true };
+  if (r.day === yesterdayIso()) return { n: r.n, hoy: false };
+  return { n: 0, hoy: false, rota: r.n > 0 };
+}
+function bumpRacha() {
+  const k = isoDay(), r = S.racha || { n: 0, day: '' };
+  if (r.day === k) return 0;
+  const n = r.day === yesterdayIso() ? r.n + 1 : 1;
+  S.racha = { n, day: k };
+  const bono = Math.min(5 * n, 30);
+  addPoints(bono);
+  track('racha', { dias: n, bono });
+  return bono;
+}
+const rachaMsg = b => b ? `<p class="racha-won">🔥 <b>Racha de ${S.racha.n} ${S.racha.n === 1 ? 'día' : 'días'}</b>: +${b} puntos extra por practicar hoy.</p>` : '';
+function rachaHTML() {
+  const r = rachaState();
+  if (r.n === 0) return `<div class="racha off">🔥<span><b>Racha: 0 días</b>${r.rota ? '¡Te extrañé! Hoy empiezas una racha nueva.' : 'Termina una ronda o una lectura hoy para empezarla.'}</span></div>`;
+  const next = Math.min(5 * (r.n + 1), 30);
+  return `<div class="racha">🔥<span><b>Racha: ${r.n} ${r.n === 1 ? 'día' : 'días'}</b>${r.hoy ? `Hoy ya contó. Mañana ganas +${next}.` : `Practica hoy y ganas +${next} extra.`}</span></div>`;
+}
+
+/* ---------------- puntuación (en pantalla) ---------------- */
+const PUNT_K = { acento: 'Acentos', punto: 'Punto y mayúscula', coma: 'La coma', signos: 'Signos ¿? ¡!' };
+const PUNT_HINT = {
+  acento: ['Di la palabra en voz alta y aplaude cada sílaba. ¿Cuál suena más fuerte?', 'Si suena fuerte al final, lleva acento cuando termina en <b>n</b>, <b>s</b> o vocal. Si suena fuerte tres sílabas antes del final, siempre lleva.'],
+  punto: ['Fíjate en la primera letra y en el final de cada oración.', 'Una oración empieza con <b>mayúscula</b> y termina con <b>punto</b>. Los nombres también van con mayúscula.'],
+  coma: ['Léela en voz alta: la coma es una pausa chiquita.', 'En una lista va coma entre las cosas, pero no antes de la «y». Y si le hablas a alguien por su nombre, sepáralo con coma.'],
+  signos: ['¿Es una pregunta o una exclamación?', 'En español se abren y se cierran: <b>¿…?</b> y <b>¡…!</b>. Y «qué», «dónde», «cuántos» llevan acento cuando preguntan.'],
+};
+function genPunt(L) {
+  const all = LEE.punt.filter(x => x.n <= L), top = all.filter(x => x.n === L);
+  const it = Math.random() < .6 && top.length ? pick(top) : pick(all);
+  return {
+    layout: 'figure', label: 'Puntuación · ' + PUNT_K[it.k], sub: 'Puntuación · ' + PUNT_K[it.k], long: it.k !== 'acento',
+    ask: it.k === 'acento' ? '¿Cuál palabra está bien escrita?' : '¿Cuál oración está bien escrita?',
+    answer: it.ok, choices: shuffle([it.ok, ...it.bad]), figure: '',
+    hints: PUNT_HINT[it.k], solution: `<b>${escH(it.ok)}</b><br>${escH(it.por)}`,
+  };
+}
+
+/* ---------------- lecturas con audio ---------------- */
+const LQ_HINT = {
+  'Detalle': 'La respuesta está escrita en la lectura. Búscala con el dedo, renglón por renglón.',
+  '¿Qué pasó?': 'Piensa en lo más importante que sucedió. Vuelve a leer y búscalo.',
+  '¿Por qué pasó?': 'Busca palabras como «porque», «por eso», «para» o «entonces».',
+  'Idea principal': 'La idea principal resume TODA la historia, no solo una parte.',
+};
+let LR = null, lectAudio = null;
+const stopLectAudio = () => { if (lectAudio) { lectAudio.pause(); lectAudio = null; } };
+const lectNivel = n => ['', 'Fácil', 'Media', 'Retadora'][n];
+function viewLecturas() {
+  stopLectAudio(); show('lecturas'); LR = null;
+  S.lect = S.lect || {};
+  const done = LEE.lecturas.filter(l => S.lect[l.id]).length;
+  setNote('Escucha la lectura mientras la sigues con el dedo. Después contesta las preguntas.', 'Lecturas');
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>Lecturas</h2>
+    <p class="muted">${done} de ${LEE.lecturas.length} leídas. Cada pregunta bien contestada a la primera vale 10 puntos.</p>
+    <ul class="lect-list">${LEE.lecturas.map(l => { const r = S.lect[l.id]; return `<li><button class="lect-item ${r ? 'done' : ''}" data-act="lect" data-id="${l.id}">
+      <span class="lect-item__t">${escH(l.titulo)}</span>
+      <span class="lect-item__m">${lectNivel(l.nivel)} · ${l.texto.split(/\s+/).length} palabras${r ? ` · <b>${r.ok}/${r.total} a la primera</b>` : ''}</span>
+      <span class="lect-item__go" aria-hidden="true">${r ? icon('check') : icon('arrow')}</span></button></li>`; }).join('')}</ul></div>`;
+}
+function viewLectura(id) {
+  stopLectAudio();
+  const l = LEE.lecturas.find(x => x.id === id); if (!l) return viewLecturas();
+  LR = { l, q: -1, ok: 0, tries: 0, earned: 0, log: [] };
+  show('lecturas');
+  track('ronda', { tema: 'Lectura: ' + l.titulo });
+  setNote('Toca <b>Escuchar</b> y sigue cada palabra con el dedo. Luego léela tú en voz alta.', l.titulo);
+  main.innerHTML = `<div class="view lect">
+    <div class="bar"><button class="back" data-act="lecturas">${icon('back')} Lecturas</button></div>
+    <h2>${escH(l.titulo)}</h2>
+    <div class="lect-tools"><button class="btn" data-act="lplay" id="lplay">${icon('vol')} Escuchar</button><span class="muted">${lectNivel(l.nivel)} · ${l.texto.split(/\s+/).length} palabras</span></div>
+    <div class="lect-txt" id="ltxt">${escH(l.texto)}</div>
+    <div id="lq"><button class="btn" data-act="lstart">Ya la leí: contestar preguntas ${icon('arrow')}</button></div>
+  </div>`;
+}
+function lectPlay() {
+  const b = $('#lplay');
+  if (lectAudio && !lectAudio.paused) { lectAudio.pause(); if (b) b.innerHTML = `${icon('vol')} Escuchar`; return; }
+  if (!lectAudio) { lectAudio = new Audio(`assets/lecturas/${LR.l.id}.mp3`); lectAudio.onended = () => { const x = $('#lplay'); if (x) x.innerHTML = `${icon('again')} Escuchar otra vez`; }; }
+  lectAudio.play().catch(() => {});
+  if (b) b.innerHTML = `${icon('mute')} Pausa`;
+}
+function lectQuestion() {
+  const l = LR.l, i = ++LR.q; LR.tries = 0;
+  if (i >= l.preguntas.length) return lectAbierta();
+  const p = l.preguntas[i];
+  LR.order = shuffle(p.ops.map((_, k) => k));
+  $('#lq').innerHTML = `<div class="lq">
+    <p class="lq__k">Pregunta ${i + 1} de ${l.preguntas.length + 1} · ${p.t}</p>
+    <p class="lq__q">${escH(p.q)}</p>
+    <div class="lq__ops">${LR.order.map(k => `<button class="lq__op" data-act="lans" data-k="${k}">${escH(p.ops[k])}</button>`).join('')}</div>
+    <p class="feedback" id="lfb" aria-live="assertive"></p></div>`;
+  $('#lq').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  setNote('Si no te acuerdas, vuelve a leer arriba. ¡Se vale!', p.t);
+}
+function lectAnswer(btn) {
+  const p = LR.l.preguntas[LR.q], k = +btn.dataset.k, ok = k === p.a;
+  if (btn.disabled || LR.locked) return;
+  track('respuesta', { tema: 'Lectura', sub: 'Lectura · ' + p.t, op: p.q, dio: p.ops[k], correcta: p.ops[p.a], ok, intento: LR.tries + 1 });
+  if (ok) {
+    LR.locked = true;
+    const g = LR.tries === 0 ? 10 : 5; if (LR.tries === 0) LR.ok++;
+    LR.earned += g; addPoints(g);
+    btn.classList.add('right'); sfx('win'); confetti();
+    $('#lfb').textContent = `¡Bien! +${g} puntos`;
+    say('correcto');
+    setTimeout(() => { LR.locked = false; lectQuestion(); }, reduced ? 700 : 1300);
+    return;
+  }
+  LR.tries++; btn.classList.add('wrong'); btn.disabled = true; sfx('oops');
+  if (LR.tries >= 2) {
+    LR.locked = true;
+    document.querySelectorAll('.lq__op').forEach(b => { b.disabled = true; if (+b.dataset.k === p.a) b.classList.add('right'); });
+    $('#lfb').innerHTML = `La respuesta era: <b>${escH(p.ops[p.a])}</b><br><button class="btn" data-act="lnext" style="margin-top:10px">Siguiente pregunta</button>`;
+    setNote('Vuelve a leer esa parte para que veas dónde estaba la respuesta.', 'No pasa nada');
+  } else {
+    $('#lfb').innerHTML = `Todavía no.<span class="hint-m">${LQ_HINT[p.t] || 'Vuelve a leer con calma.'}</span>`;
+    setNote(LQ_HINT[p.t] || 'Vuelve a leer con calma.', pick(ENCOURAGE));
+    say('intenta');
+  }
+}
+function lectAbierta() {
+  const l = LR.l;
+  $('#lq').innerHTML = `<div class="lq">
+    <p class="lq__k">Pregunta ${l.preguntas.length + 1} de ${l.preguntas.length + 1} · Con tus palabras</p>
+    <p class="lq__q">${escH(l.abierta)}</p>
+    <textarea id="labierta" rows="4" placeholder="Escribe aquí. Empieza con mayúscula y termina con punto."></textarea>
+    <p class="muted" id="lcount" style="margin:6px 0 12px">Escribe al menos 8 palabras.</p>
+    <button class="btn" data-act="lfin" id="lfin" disabled>${icon('check')} Terminar lectura</button></div>`;
+  const ta = $('#labierta'), words = () => ta.value.trim().split(/\s+/).filter(Boolean).length;
+  ta.addEventListener('input', () => { const n = words(); $('#lfin').disabled = n < 8; $('#lcount').textContent = n < 8 ? `Llevas ${n} palabras. Escribe al menos 8.` : '¡Muy bien! Revisa tus puntos, comas y acentos antes de terminar.'; });
+  setTimeout(() => ta.focus(), 60);
+  setNote('Aquí no hay respuesta correcta: cuéntalo con tus palabras. Papá y mamá lo van a leer.', 'Tu opinión');
+}
+function lectFinish() {
+  const l = LR.l, txt = ($('#labierta')?.value || '').trim().slice(0, 600);
+  LR.earned += 10; addPoints(10);
+  S.lect = S.lect || {};
+  const prev = S.lect[l.id];
+  S.lect[l.id] = { ok: Math.max(LR.ok, prev?.ok || 0), total: l.preguntas.length, at: Date.now() };
+  S.rounds++; today().rounds++;
+  const bono = bumpRacha();
+  save();
+  track('lectura', { titulo: l.titulo, aciertos: LR.ok, total: l.preguntas.length, pregunta: l.abierta, abierta: txt, ganados: LR.earned + bono });
+  stopLectAudio();
+  sfx('fanfare'); say(LR.ok === l.preguntas.length ? 'perfecta' : 'ronda');
+  setNote(LR.ok >= 3 ? '¡Entendiste muy bien la lectura!' : 'Leer con calma ayuda a entender mejor. ¡Sigue así!', '¡Terminaste!');
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="lecturas">${icon('back')} Lecturas</button></div>
+    <h2>¡Lectura terminada!</h2>
+    <div class="stats">
+      <div class="stat"><b>${LR.ok}/${l.preguntas.length}</b><span>a la primera</span></div>
+      <div class="stat"><b>+${LR.earned + bono}</b><span>puntos ganados</span></div>
+    </div>
+    ${rachaMsg(bono)}
+    <div class="row-actions" style="margin-top:20px"><button class="btn" data-act="lecturas">${icon('arrow')} Otra lectura</button>
+      <button class="btn ghost" data-act="home">${icon('back')} Inicio</button></div></div>`;
+  LR = null;
+}
+
+/* ---------------- mi cuaderno: escribir a mano y mandar foto ---------------- */
+const PAPEL_PTS = { bien: 30, casi: 15 };
+const ESTADO_TXT = { pendiente: 'Papá o mamá la van a revisar', bien: '¡Aprobada!', casi: 'Casi: revisa la nota', repetir: 'Hay que repetirla' };
+let FOTOS = null;
+async function loadFotos() {
+  if (!LIVE) return FOTOS || [];
+  try { const r = await fetch('/api/fotos', { cache: 'no-store' }); if (r.ok) FOTOS = (await r.json()).fotos || []; } catch {}
+  checkGraded();
+  return FOTOS || [];
+}
+function checkGraded() {
+  // avisa cuando papá o mamá califican una hoja (los puntos los suma el servidor)
+  S.fotosVistas = S.fotosVistas || [];
+  const nuevas = (FOTOS || []).filter(f => f.estado !== 'pendiente' && !S.fotosVistas.includes(f.id));
+  if (!nuevas.length) return;
+  S.fotosVistas.push(...nuevas.map(f => f.id)); saveLocal();
+  const f = nuevas[nuevas.length - 1];
+  setTimeout(() => syncCloud(false), 300);
+  if (document.body.dataset.view === 'home') return;
+  setNote(`Revisaron tu hoja «${escH(f.titulo)}»: <b>${ESTADO_TXT[f.estado]}</b>${f.pts ? ` (+${f.pts} puntos)` : ''}.${f.nota ? `<br>«${escH(f.nota)}»` : ''}`, '¡Calificaron tu hoja!');
+}
+const faltan = e => (e.con.match(/[.,¿?¡!:áéíóú]|\p{Lu}/gu) || []).length; // el texto sin corregir va todo en minúsculas y sin signos
+function papelEstado(id) { const f = (FOTOS || []).filter(x => x.clave === id).pop(); return f ? f.estado : null; }
+async function viewCuaderno() {
+  show('cuaderno');
+  setNote('Copia el texto en tu cuaderno y ponle lo que le falta. Luego tómale una foto.', 'Mi cuaderno');
+  const paint = () => {
+    main.innerHTML = `<div class="view">
+      <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+      <h2>Mi cuaderno</h2>
+      <p class="muted">Estos textos no tienen puntos, comas, acentos ni mayúsculas. Cópialos en tu cuaderno <b>bien escritos</b>, tómale una foto a tu hoja y mándala. Si te la aprueban ganas <b>${PAPEL_PTS.bien} puntos</b>.</p>
+      <p><button class="small-btn" data-act="guia">¿Cómo se usan el punto, la coma y el acento?</button></p>
+      <ul class="lect-list">${LEE.papel.map(e => { const st = papelEstado(e.id); return `<li><button class="lect-item ${st === 'bien' ? 'done' : ''}" data-act="papel" data-id="${e.id}">
+        <span class="lect-item__t">${escH(e.t)}</span>
+        <span class="lect-item__m">${lectNivel(e.n)}${st ? ` · <b class="st-${st}">${ESTADO_TXT[st]}</b>` : ''}</span>
+        <span class="lect-item__go" aria-hidden="true">${st === 'bien' ? icon('check') : icon('arrow')}</span></button></li>`; }).join('')}</ul></div>`;
+  };
+  paint();
+  await loadFotos();
+  if (document.body.dataset.view === 'cuaderno' && !$('#pfile')) paint();
+}
+let papelImg = null;
+function viewPapel(id) {
+  const e = LEE.papel.find(x => x.id === id); if (!e) return viewCuaderno();
+  papelImg = null; show('cuaderno');
+  const fotos = (FOTOS || []).filter(x => x.clave === id), last = fotos[fotos.length - 1];
+  setNote(e.libre ? 'Inventa tus oraciones y revisa cada signo antes de tomar la foto.' : `A este texto le faltan <b>${faltan(e)}</b> cosas: mayúsculas, puntos, comas, acentos o signos. ¡Encuéntralas todas!`, e.t);
+  main.innerHTML = `<div class="view">
+    <div class="bar"><button class="back" data-act="cuaderno">${icon('back')} Mi cuaderno</button></div>
+    <h2>${escH(e.t)}</h2>
+    ${last ? `<p class="papel-st st-${last.estado}"><b>${ESTADO_TXT[last.estado]}</b>${last.nota ? ` · «${escH(last.nota)}»` : ''}</p>` : ''}
+    <p class="lq__k">${e.libre ? 'Reto' : 'Cópialo en tu cuaderno y corrígelo'}</p>
+    <div class="papel-txt">${escH(e.sin)}</div>
+    <ol class="papel-pasos"><li>Escríbelo en tu cuaderno con tu mejor letra.</li><li>Pon mayúsculas, puntos, comas, acentos y signos donde van.</li><li>Tómale una foto clara a tu hoja y mándala.</li></ol>
+    <label class="foto-zona" id="pzona"><input type="file" id="pfile" accept="image/*" capture="environment" hidden>${icon('flag')}<b>Tomar o elegir foto</b><span class="muted">Que se vea toda la hoja y con buena luz.</span></label>
+    <button class="btn" data-act="psend" id="psend" disabled>${icon('check')} Mandar a papá y mamá</button>
+    <p class="feedback" id="pfb" aria-live="polite"></p></div>`;
+  $('#pfile').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try { papelImg = await shrinkImage(f); $('#pzona').innerHTML = `<img src="${papelImg}" alt="Foto de tu hoja"><span class="muted">Toca para cambiar la foto</span>`; $('#pzona').appendChild(ev.target); $('#psend').disabled = false; }
+    catch { $('#pfb').textContent = 'No se pudo abrir la foto. Intenta con otra.'; }
+  });
+  LR = { papel: e };
+}
+function shrinkImage(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const m = 1600, s = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(); };
+    img.src = url;
+  });
+}
+async function papelSend() {
+  const e = LR?.papel; if (!e || !papelImg) return;
+  const b = $('#psend'); b.disabled = true; $('#pfb').textContent = 'Mandando…';
+  const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try {
+    if (!LIVE) throw new Error('local');
+    const r = await fetch('/api/fotos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ foto: { id, clave: e.id, titulo: e.t, img: papelImg } }) });
+    if (!r.ok) throw new Error('up');
+    FOTOS = (await r.json()).fotos || FOTOS;
+    track('foto', { titulo: e.t });
+    sfx('win');
+    setNote('¡Listo! Papá o mamá la van a revisar. Cuando la aprueben te llegan tus puntos.', '¡Foto enviada!');
+    $('#pfb').innerHTML = `¡Foto enviada! <button class="btn ghost" data-act="cuaderno" style="margin-left:8px">Ver mi cuaderno</button>`;
+    papelImg = null;
+  } catch { b.disabled = false; $('#pfb').textContent = 'No se pudo mandar. Revisa el internet e intenta otra vez.'; }
+}
+
+/* ---------------- guía: el punto, la coma y el acento ---------------- */
+function viewGuia() {
+  show('guia');
+  setNote('Lee cada tarjeta y fíjate en los ejemplos. Lo marcado en color es lo importante.', 'Aprende');
+  const m = s => s.replace(/\[(.+?)\]/g, '<mark>$1</mark>');
+  main.innerHTML = `<div class="view guia">
+    <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
+    <h2>El punto, la coma y el acento</h2>
+    <article class="gcard" style="--c:var(--azul)"><img class="gcard__img" src="assets/signos/punto.webp" alt="El punto, con carita feliz" width="200" height="200" loading="lazy"><div>
+      <h3>El punto</h3>
+      <p>El punto dice: <b>«aquí se acaba una idea»</b>. Al leer, haces una pausa larga.</p>
+      <ul><li>Va al <b>final de cada oración</b>.</li><li>Después del punto, la siguiente palabra empieza con <b>mayúscula</b>.</li><li>Los nombres de personas, mascotas y ciudades también llevan mayúscula.</li></ul>
+      <p class="gej">${m('[L]una tiene hambre[.] [Q]uiere sus croquetas[.]')}</p>
+      <p class="gej">${m('[I]ñigo vive en [T]ijuana[.]')}</p>
+      <p class="gtruco"><b>Truco:</b> si al leer en voz alta respiras y cambias de tema, ahí va un punto.</p></div></article>
+    <article class="gcard" style="--c:var(--naranja)"><img class="gcard__img" src="assets/signos/coma.webp" alt="La coma, guiñando un ojo" width="200" height="200" loading="lazy"><div>
+      <h3>La coma</h3>
+      <p>La coma es una <b>pausa chiquita</b>. Sirve para no mezclar las cosas.</p>
+      <ul><li><b>En listas:</b> va entre las cosas, pero <b>no antes de la «y»</b>.</li><li><b>Cuando le hablas a alguien</b> por su nombre: el nombre se separa con coma.</li><li><b>Para decir cuándo:</b> «Después de comer, …».</li></ul>
+      <p class="gej">${m('Compré manzanas[,] peras[,] uvas y plátanos.')}</p>
+      <p class="gej">${m('Luna[,] ¡ven acá!')}</p>
+      <p class="gej">${m('Después de la escuela[,] hice mi tarea.')}</p>
+      <p class="gtruco"><b>Truco:</b> lee la oración en voz alta. Donde haces una pausa cortita, probablemente va una coma.</p></div></article>
+    <article class="gcard" style="--c:var(--verde)"><p class="gcard__sym">´</p><div>
+      <h3>El acento</h3>
+      <p>Todas las palabras tienen una sílaba que <b>suena más fuerte</b>. A veces esa sílaba lleva una rayita: el <b>acento</b> (tilde).</p>
+      <p><b>Paso 1:</b> di la palabra y aplaude cada sílaba. <b>Paso 2:</b> encuentra la que suena más fuerte.</p>
+      <ul>
+        <li><b>Fuerte al final</b> (ca-<b>MIÓN</b>): lleva acento si termina en <b>n</b>, <b>s</b> o vocal. ${m('camió[n], papá, compás')}. Pero «re-<b>LOJ</b>» y «fe-<b>LIZ</b>» no llevan.</li>
+        <li><b>Fuerte en la penúltima</b> (<b>ÁR</b>-bol): lleva acento si <b>NO</b> termina en n, s o vocal. ${m('ár[b]ol, lápi[z], fáci[l]')}. Pero «<b>ME</b>-sa» y «e-<b>XA</b>-men» no llevan.</li>
+        <li><b>Fuerte tres sílabas antes del final</b> (<b>MÚ</b>-si-ca): ¡<b>siempre</b> lleva acento! ${m('m[ú]sica, p[á]jaro, s[á]bado')}</li>
+      </ul>
+      <p class="gej">${m('¿[Qué] quieres? ¿[Dónde] está Luna? ¿[Cuántos] años tienes?')}</p>
+      <p class="gtruco"><b>Truco:</b> «qué», «dónde», «cómo» y «cuántos» llevan acento cuando preguntan o se admiran.</p></div></article>
+    <article class="gcard" style="--c:var(--azul)"><img class="gcard__img" src="assets/signos/interrogacion.webp" alt="Los signos de interrogación ¿ y ?" width="200" height="200" loading="lazy"><div>
+      <h3>Signos de interrogación ¿?</h3>
+      <p>Se usan para <b>preguntar</b>. En español van al principio <b>y</b> al final: el de inicio va al revés.</p>
+      <p class="gej">${m('[¿]Vamos al parque[?]')}</p><p class="gej">${m('[¿]Cómo se llama tu perrita[?]')}</p>
+      <p class="gtruco"><b>Truco:</b> si tu voz sube al final, es pregunta.</p></div></article>
+    <article class="gcard" style="--c:#e0566a"><img class="gcard__img" src="assets/signos/exclamacion.webp" alt="Los signos de exclamación ¡ y !" width="200" height="200" loading="lazy"><div>
+      <h3>Signos de exclamación ¡!</h3>
+      <p>Se usan cuando algo se dice con <b>emoción</b>: alegría, sorpresa, enojo o susto. También se abren y se cierran.</p>
+      <p class="gej">${m('[¡]Qué bonito día[!]')}</p><p class="gej">${m('[¡]Ganamos el partido[!]')}</p>
+      <p class="gtruco"><b>Truco:</b> si lo dirías gritando o muy emocionado, lleva ¡!.</p></div></article>
+    <h3 class="gmas">Más signos</h3>
+    <p class="muted">Estos los vas a ver en tus libros. Poco a poco los vas a usar tú también.</p>
+    <div class="gmini">
+      ${[
+        ['suspensivos', 'Puntos suspensivos …', 'Son tres puntos. Dejan la idea en suspenso, como cuando te quedas pensando.', 'Abrí la caja y adentro había[…]'],
+        ['dospuntos', 'Dos puntos :', 'Avisan que viene algo: una lista, una explicación o lo que alguien dijo.', 'Traje tres cosas[:] lápiz, goma y regla.'],
+        ['comillas', 'Comillas « »', 'Encierran las palabras exactas que dijo alguien.', 'Luna ladró como diciendo [«]¡quiero jugar![»]'],
+        ['parentesis', 'Paréntesis ( )', 'Guardan un dato extra que se puede leer aparte.', 'Mi perrita [(]se llama Luna[)] es muy traviesa.'],
+        ['guion', 'Guion -', 'Es corto. Une dos palabras, o corta una palabra que no cabe al final del renglón.', 'Comimos comida chino[-]mexicana.'],
+        ['raya', 'Raya —', 'Es más larga que el guion. Marca quién habla en un diálogo.', '[—]Iñigo, ven a cenar [—]dijo mamá.'],
+        ['puntoycoma', 'Punto y coma ;', 'Es una pausa más larga que la coma, pero más corta que el punto.', 'Llovió mucho[;] por eso no salimos.'],
+        ['corchetes', 'Corchetes [ ]', 'Se parecen al paréntesis. Se usan casi siempre en libros y en matemáticas.', '2 × [3 + 4] = 14'],
+      ].map(([n, t, d, e]) => `<article class="gmini__c"><img src="assets/signos/${n}.webp" alt="${t}" width="160" height="160" loading="lazy"><h4>${t}</h4><p>${d}</p><p class="gej">${n === 'corchetes' ? e : m(e)}</p></article>`).join('')}
+    </div>
+    <div class="row-actions" style="margin-top:24px"><button class="btn" data-act="start" data-topic="punt">${icon('arrow')} Practicar puntuación</button>
+      <button class="btn ghost" data-act="cuaderno">${icon('flag')} Escribir en mi cuaderno</button></div>
+  </div>`;
+}
+
 /* ---------------- events ---------------- */
 let resetArmed = false;
 document.addEventListener('click', e => {
@@ -1166,7 +1526,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   ctx(); // unlock audio on first gesture
   if (a !== 'key' && a !== 'check' && a !== 'choose') sfx('tap');
-  if (a === 'home') { R = null; viewHome(); }
+  if (a === 'home') { R = null; LR = null; stopLectAudio(); viewHome(); }
   else if (a === 'start') { const fromHome = document.body.dataset.view === 'home'; newRound(t.dataset.topic); say('empezar'); if (fromHome) { viewPlay(); const sh = $('#sheet'); sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); } else turnPage(viewPlay); }
   else if (a === 'topics') document.getElementById('temas').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   else if (a === 'key') press(t.dataset.k, t);
@@ -1182,6 +1542,17 @@ document.addEventListener('click', e => {
   else if (a === 'sound') { S.settings.sound = !S.settings.sound; save(); renderTools(); }
   else if (a === 'robux') viewRobux();
   else if (a === 'jornada') viewJornada();
+  else if (a === 'lecturas') viewLecturas();
+  else if (a === 'lect') viewLectura(t.dataset.id);
+  else if (a === 'lplay') lectPlay();
+  else if (a === 'lstart') { t.remove(); lectQuestion(); }
+  else if (a === 'lans') lectAnswer(t);
+  else if (a === 'lnext') { LR.locked = false; lectQuestion(); }
+  else if (a === 'lfin') lectFinish();
+  else if (a === 'cuaderno') viewCuaderno();
+  else if (a === 'papel') viewPapel(t.dataset.id);
+  else if (a === 'psend') papelSend();
+  else if (a === 'guia') viewGuia();
   else if (a === 'exam') startExam();
   else if (a === 'examres') viewExamResults();
   else if (a === 'ncat') { newsCat = t.dataset.c; document.querySelectorAll('.nchip').forEach(b => { const on = b.dataset.c === newsCat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); renderNews(); }
@@ -1240,7 +1611,8 @@ calmVideos();
 track('abrir');
 window.__inigoReady = true;
 syncCloud(false);
-setInterval(() => { if (document.visibilityState === 'visible') { track('pulso'); syncCloud(false); } }, 20000);
+setInterval(() => { if (document.visibilityState === 'visible') { track('pulso'); syncCloud(false); loadFotos(); } }, 20000);
+setTimeout(loadFotos, 1500);
 document.addEventListener('visibilitychange', () => { track('pulso', { vista: document.visibilityState === 'visible' ? document.body.dataset.view : 'fuera' }); if (document.visibilityState === 'visible') syncCloud(false); else syncCloud(true); });
 // greet once per visit, after the first tap (browsers block audio before it)
 document.addEventListener('pointerdown', e => { if (!e.target.closest('[data-act=start]')) say('bienvenida'); }, { once: true });

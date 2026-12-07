@@ -35,6 +35,10 @@ export default async (req) => {
     if (p && p.epoch === EPOCH) {
       for (const k of NUM) if (typeof p[k] === 'number' && isFinite(p[k]) && p[k] >= 0) prog[k] = Math.max(prog[k] || 0, Math.min(p[k], 1e7));
       for (const [k, v] of Object.entries(p.levels || {})) if (typeof v === 'number' && v >= 1 && v <= 3) prog.levels[k] = Math.max(prog.levels[k] || 1, v);
+      const r = p.racha, cur = prog.racha;
+      if (r && /^\d{4}-\d{2}-\d{2}$/.test(r.day || '') && Number.isInteger(r.n) && r.n >= 0 && r.n < 4000 && (!cur || r.day > cur.day || (r.day === cur.day && r.n > cur.n))) prog.racha = { n: r.n, day: r.day };
+      prog.lect = prog.lect || {};
+      for (const [k, v] of Object.entries(p.lect || {})) if (/^[a-z]{2,20}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 10) prog.lect[k] = Math.max(prog.lect[k] ?? 0, v);
       prog.updatedAt = Date.now();
       await store.setJSON('progreso', prog);
     }
