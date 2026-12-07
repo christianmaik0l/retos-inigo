@@ -373,7 +373,20 @@ const CAT_ES = { Colores: 'un color', 'Números': 'un número', Animales: 'un an
 const SWATCH = { red: '#e0312b', blue: '#1d6fe0', green: '#14975a', yellow: '#ffd23f', orange: '#f07a12', pink: '#f28cc0', black: '#1f2b38', white: '#ffffff', brown: '#8a5a2b', gray: '#9aa5b1' };
 const CATS = { 1: ['Colores', 'Números', 'Animales'], 2: ['Colores', 'Números', 'Animales', 'Familia', 'Cuerpo', 'Comida', 'Escuela', 'Días'], 3: ['Familia', 'Cuerpo', 'Comida', 'Escuela', 'Días', 'Animales', 'Frases'] };
 const canSpeak = () => 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => v.lang.startsWith('en'));
+const EN_CLIPS = new Set('red blue green yellow orange pink black white brown gray one two three four five six seven eight nine ten eleven twelve dog cat bird fish horse cow pig duck rabbit lion monkey bear frog mouse mom dad brother sister grandma grandpa baby family head eyes nose mouth ears hands feet hair apple banana milk water bread egg cheese cookie book pencil school teacher friend backpack desk monday tuesday wednesday thursday friday saturday sunday good-morning good-night thank-you please hello goodbye how-are-you i-am-fine i-m-sorry i-love-you brave curious planet thunder explore puzzle whisper giant journey island rainbow discover invent ocean strong friendly treasure volcano honest careful adventure butterfly library mountain delicious imagine castle share galaxy rocket'.split(' '));
+let enAudio = null;
 function speakEn(text) {
+  const slug = String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (EN_CLIPS.has(slug)) {
+    try { speechSynthesis?.cancel(); } catch {}
+    if (enAudio) enAudio.pause();
+    enAudio = new Audio(`assets/en/${slug}.mp3`);
+    enAudio.play().catch(() => speakTTS(text));
+    return;
+  }
+  speakTTS(text);
+}
+function speakTTS(text) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .82;
@@ -389,7 +402,7 @@ function genIngles(L) {
   const kinds = ['es-en', 'en-es'];
   if (cat === 'Colores') kinds.push('color', 'color');
   if (cat === 'Números' && VOCAB['Números'].findIndex(w => w[0] === en) < 10) kinds.push('count', 'count');
-  if (L >= 2 && canSpeak()) kinds.push('listen');
+  if (L >= 2) kinds.push('listen');
   if (L >= 3 && cat !== 'Frases') kinds.push('write', 'write');
   const kind = pick(kinds);
   const sub = `Inglés · ${cat}`;
