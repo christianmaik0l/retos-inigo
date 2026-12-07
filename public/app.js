@@ -672,6 +672,7 @@ async function renderNews() {
   const g = $('#ngrid'); if (!g) return;
   if (!NEWS) { try { NEWS = (await (await fetch('noticias.json', { cache: 'no-cache' })).json()).noticias || []; } catch { NEWS = []; } }
   const list = NEWS.filter(n => newsCat === 'todas' || n.cat === newsCat);
+  document.querySelectorAll('.nchip').forEach(b => { b.hidden = b.dataset.c !== 'todas' && !NEWS.some(n => n.cat === b.dataset.c); });
   if (!list.length) { g.innerHTML = '<p class="muted">Pronto habrá noticias aquí.</p>'; return; }
   g.innerHTML = list.map((n, i) => { const c = NCAT[n.cat] || NCAT.ciencia; return `<article class="ncard ${i === 0 ? 'big' : ''}" style="--c:${c.c}">
     ${n.img ? `<figure class="ncard__img"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(n.img.archivo)}?width=${i === 0 ? 1000 : 640}" alt="${escH(n.img.alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
