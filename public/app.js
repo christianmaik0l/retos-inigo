@@ -589,6 +589,60 @@ function goalHTML() {
     <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>
     ${fridayNote()}`;
 }
+
+/* ---------------- clima de Tijuana (Open-Meteo, sin llave) ---------------- */
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=32.5149&longitude=-117.0382&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=America%2FTijuana&forecast_days=7';
+const WX_KEY = 'inigo-clima-v1';
+function wxInfo(c) {
+  if (c === 0) return ['☀️', 'Soleado'];
+  if (c <= 2) return ['🌤️', 'Algo nublado'];
+  if (c === 3) return ['☁️', 'Nublado'];
+  if (c === 45 || c === 48) return ['🌫️', 'Neblina'];
+  if (c >= 51 && c <= 57) return ['🌦️', 'Llovizna'];
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ['🌧️', 'Lluvia'];
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['🌨️', 'Nieve'];
+  if (c >= 95) return ['⛈️', 'Tormenta'];
+  return ['🌤️', 'Variable'];
+}
+function wxTip(max, min, rain, wind) {
+  if (rain >= 60) return 'Lleva paraguas';
+  if (rain >= 35) return 'Puede llover';
+  if (wind >= 35) return 'Mucho viento';
+  if (min <= 8) return 'Ponte chamarra';
+  if (max >= 30) return 'Toma mucha agua';
+  if (min <= 12) return 'Sudadera en la mañana';
+  return 'Buen día para jugar afuera';
+}
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+let WX = null;
+async function renderWeather() {
+  const box = $('#wxdays'); if (!box) return;
+  if (!WX) { try { WX = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); } catch { WX = null; } }
+  const fresh = WX && Date.now() - WX.at < 30 * 60e3;
+  if (WX) paintWeather(WX.data);
+  if (fresh) return;
+  try {
+    const r = await fetch(WX_URL); if (!r.ok) throw 0;
+    const data = await r.json(); WX = { at: Date.now(), data };
+    try { localStorage.setItem(WX_KEY, JSON.stringify(WX)); } catch {}
+    paintWeather(data);
+  } catch { if (!WX) box.innerHTML = '<p class="wx__off">No pudimos cargar el clima. Revisa el internet y vuelve a intentar.</p>'; }
+}
+function paintWeather(d) {
+  const box = $('#wxdays'), now = $('#wxnow'); if (!box || !d?.daily) return;
+  const t = d.daily, today = t.time[0];
+  if (now && d.current) { const [e, n] = wxInfo(d.current.weather_code); now.innerHTML = `<span class="wx__big">${e}</span><b>${Math.round(d.current.temperature_2m)}°C</b><span>Ahorita en Tijuana · ${n}</span>`; }
+  box.innerHTML = t.time.map((day, i) => {
+    const [e, n] = wxInfo(t.weather_code[i]), mx = Math.round(t.temperature_2m_max[i]), mn = Math.round(t.temperature_2m_min[i]);
+    const rain = t.precipitation_probability_max?.[i] ?? 0, wind = Math.round(t.wind_speed_10m_max?.[i] ?? 0);
+    const dt = new Date(day + 'T12:00:00'), name = day === today ? 'Hoy' : i === 1 ? 'Mañana' : DIAS[dt.getDay()];
+    return `<li class="wxday ${i === 0 ? 'on' : ''}"><p class="wxday__d">${name}<small>${dt.getDate()}/${dt.getMonth() + 1}</small></p>
+      <span class="wxday__e" role="img" aria-label="${n}">${e}</span><p class="wxday__n">${n}</p>
+      <p class="wxday__t"><b>${mx}°</b><span>${mn}°</span></p>
+      <p class="wxday__r">💧 ${rain}% · 🌬️ ${wind} km/h</p>
+      <p class="wxday__tip">${wxTip(mx, mn, rain, wind)}</p></li>`;
+  }).join('');
+}
 const NCAT = {
   todas: { n: 'Todas', c: 'var(--ink)' }, ciencia: { n: 'Ciencia', c: 'var(--azul)', i: 'orbit' }, ufos: { n: 'OVNIs', c: 'var(--turquesa)', i: 'ufo' },
   fantasmas: { n: 'Fantasmas', c: '#5a6472', i: 'ghost' }, dinos: { n: 'Dinosaurios y fósiles', c: 'var(--naranja)', i: 'bone' }, clima: { n: 'Clima', c: 'var(--verde)', i: 'storm' },
@@ -614,6 +668,7 @@ function viewHome() {
   const { ratePts, rateRobux } = S.settings;
   const pct = Math.min(100, S.points / ratePts * 100), left = Math.max(0, ratePts - S.points);
   setTimeout(renderNews);
+  setTimeout(renderWeather);
   homeEl.innerHTML = `
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__in">
@@ -634,6 +689,19 @@ function viewHome() {
       </div>
     </div>
     <div class="hero__facts" data-e style="--d:640">${examBanner()}${wordsHTML()}</div>
+  </section>
+
+  <section class="wx" id="clima" aria-labelledby="wx-title">
+    <div class="section__in">
+      <div class="wx__top">
+        <figure class="wx__photo"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/TJ_aerial.jpg?width=900" alt="Tijuana vista desde un avión, con el mar al fondo" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg')"></figure>
+        <div class="wx__head"><h2 id="wx-title">El clima en Tijuana esta semana</h2>
+          <p class="wx__now" id="wxnow"></p>
+          <p class="wx__lead">Revisa cómo va a estar cada día y qué te conviene llevar a la escuela.</p></div>
+      </div>
+      <ol class="wxdays" id="wxdays"><li class="wx__off">Cargando el pronóstico…</li></ol>
+      <p class="wx__credit">Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · Foto: <a href="https://commons.wikimedia.org/wiki/File:TJ_aerial.jpg" target="_blank" rel="noopener">Jason Pratt</a>, CC BY 2.0, vía Wikimedia Commons</p>
+    </div>
   </section>
 
   <section class="news" id="noticias" aria-labelledby="news-title">

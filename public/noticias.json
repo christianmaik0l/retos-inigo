@@ -1,131 +1,229 @@
 {
-  "actualizado": "2026-12-04",
-  "noticias": [
-    {
-      "cat": "ciencia",
-      "titulo": "La Voyager 1 ya está a un día-luz de la Tierra",
-      "texto": "La nave Voyager 1 salió de la Tierra hace casi 50 años y sigue viajando. Ahora está tan lejos que sus mensajes tardan un día completo en llegar hasta nosotros, ¡viajando a la velocidad de la luz! Es el objeto hecho por humanos que más lejos ha llegado.",
-      "dato": "Fue diseñada para durar unos pocos años y sigue funcionando.",
-      "fuente": "NASA",
-      "fecha": "noviembre 2026",
-      "img": {
-        "archivo": "Voyager_spacecraft.jpg",
-        "autor": "NASA/JPL",
-        "licencia": "Dominio público",
-        "alt": "Dibujo de la nave Voyager en el espacio"
-      }
-    },
-    {
-      "cat": "ufos",
-      "titulo": "El gobierno de Estados Unidos mostró más archivos de OVNIs",
-      "texto": "En noviembre se hicieron públicos 43 archivos nuevos sobre cosas que pilotos y soldados vieron en el cielo y no supieron explicar: 40 documentos y 3 videos. Ojo: que algo no se pueda explicar no quiere decir que sean extraterrestres. Los científicos siguen investigando qué podrían ser.",
-      "dato": "OVNI quiere decir Objeto Volador No Identificado: algo que todavía no sabemos qué es.",
-      "fuente": "EarthSky",
-      "fecha": "noviembre 2026",
-      "img": {
-        "archivo": "Lenticular_clouds_in_High_Arctic_photo-montage.jpg",
-        "autor": "Mbz1",
-        "licencia": "GFDL",
-        "alt": "Nubes lenticulares con forma de platillo volador"
-      }
-    },
-    {
-      "cat": "dinos",
-      "titulo": "Un dinosaurio con cresta de unicornio en el desierto del Sahara",
-      "texto": "Científicos encontraron en Níger una nueva especie de Spinosaurus, al que apodaron la «garza del infierno». Tenía una cresta en la cabeza, probablemente de colores, y dientes hechos para atrapar peces resbalosos. Podía meterse al agua hasta dos metros de profundidad.",
-      "dato": "La búsqueda empezó por una sola línea escrita en un libro de los años sesenta.",
-      "fuente": "Universidad de Chicago",
-      "fecha": "2026",
-      "img": {
-        "archivo": "Spinosaurus_skull_steveoc.jpg",
-        "autor": "Steveoc 86",
-        "licencia": "CC BY-SA 3.0",
-        "alt": "Dibujo del cráneo de un Spinosaurus"
-      }
-    },
-    {
-      "cat": "ciencia",
-      "titulo": "¿Hay un planeta enano escondido más allá de Plutón?",
-      "texto": "Unos astrónomos encontraron pistas de un posible planeta enano muy grande, más lejos que Plutón. Está tan lejos y es tan oscuro que es muy difícil de ver. Si se confirma, nuestro sistema solar tendría un vecino nuevo.",
-      "dato": "Plutón también es un planeta enano desde 2006.",
-      "fuente": "ScienceDaily",
-      "fecha": "noviembre 2026",
-      "img": {
-        "archivo": "Pluto_in_True_Color_-_High-Res.jpg",
-        "autor": "NASA/JHUAPL/SwRI/Alex Parker",
-        "licencia": "Dominio público",
-        "alt": "Plutón en sus colores reales, visto por la nave New Horizons"
-      }
-    },
-    {
-      "cat": "fantasmas",
-      "titulo": "¿Fantasmas? Lo que dice la ciencia",
-      "texto": "Mucha gente cuenta historias de fantasmas, pero la ciencia no ha encontrado ninguna prueba de que existan. Los investigadores dicen que casi siempre son cosas normales que nuestro cerebro confunde: sombras, ruidos de la casa o reflejos. Una vez, un «fantasma» en una foto era solo la luz de la luna brillando en el piso mojado.",
-      "dato": "Que no sepas explicar algo no significa que no tenga explicación.",
-      "fuente": "Live Science y Skeptoid",
-      "fecha": "2026",
-      "img": {
-        "archivo": "Martian_face_viking_cropped.jpg",
-        "autor": "NASA/Viking 1",
-        "licencia": "Dominio público",
-        "alt": "La «cara en Marte»: una montaña que parece una cara por las sombras"
-      }
-    },
-    {
-      "cat": "dinos",
-      "titulo": "Un dinosaurio «musculoso» parecido a un ave",
-      "texto": "En Nuevo México, Estados Unidos, encontraron un dinosaurio nuevo llamado Dinevenator robustus. Vivió hace más de 70 millones de años, era pariente de las aves y era más grande y fuerte que sus primos.",
-      "dato": "Las aves de hoy son descendientes de los dinosaurios.",
-      "fuente": "Source NM",
-      "fecha": "agosto 2026",
-      "img": {
-        "archivo": "Troodon_head_neck_NHM.jpg",
-        "autor": "Ballista",
-        "licencia": "GFDL",
-        "alt": "Escultura de la cabeza de un troodóntido en el Museo de Historia Natural de Londres"
-      }
-    },
-    {
-      "cat": "dinos",
-      "titulo": "Un fósil que guardó hasta el estómago",
-      "texto": "Encontraron un reptil marino de hace 245 millones de años tan bien conservado que todavía se ven su estómago, su hígado y sus intestinos. Se llama Austronaga minuta y vivía en el mar.",
-      "dato": "Casi siempre solo se conservan los huesos; las partes blandas son rarísimas.",
-      "fuente": "ScienceDaily",
-      "fecha": "septiembre 2026",
-      "img": {
-        "archivo": "Platypterygius_sp._(fossil_ichthyosaur)_(Cretaceous;_Weston_County,_Wyoming,_USA)_1_(35789523805).jpg",
-        "autor": "James St. John",
-        "licencia": "CC BY 2.0",
-        "alt": "Fósil de un reptil marino llamado ictiosaurio"
-      }
-    },
-    {
-      "cat": "clima",
-      "titulo": "Ríos en el cielo: así llegan las lluvias del Súper El Niño",
-      "texto": "Este año hay un Súper El Niño: el mar del Pacífico está más caliente de lo normal y eso cambia el clima. Una de sus formas de traer lluvia son los «ríos atmosféricos», bandas largas de vapor de agua que viajan por el cielo y sueltan mucha lluvia de golpe. Por eso en Tijuana hay que estar preparados.",
-      "dato": "Un río atmosférico puede llevar más agua que el río más grande de la Tierra.",
-      "fuente": "AP y AccuWeather",
-      "fecha": "noviembre 2026",
-      "img": {
-        "archivo": "Worldview_Tour-_Atmospheric_Rivers_(SVS5180_-_Worldview_AtmosphericRivers).png",
-        "autor": "NASA",
-        "licencia": "Dominio público",
-        "alt": "Imagen de satélite de un río atmosférico"
-      }
-    },
-    {
-      "cat": "clima",
-      "titulo": "Dos soles en el cielo: el fenómeno del «perro de sol»",
-      "texto": "A veces parece que hay dos o tres soles. Se llama «perro de sol» o parhelio y pasa cuando la luz atraviesa cristalitos de hielo muy altos en el cielo. ¡Es como si el cielo fuera un prisma gigante!",
-      "dato": "Nunca veas el sol directamente: busca el fenómeno con lentes de sol y a un lado.",
-      "fuente": "Green Matters",
-      "fecha": "2026",
-      "img": {
-        "archivo": "Parhelion_-NOAA.jpg",
-        "autor": "Grant W. Goodge / NOAA",
-        "licencia": "Dominio público",
-        "alt": "Un perro de sol junto al sol al atardecer"
-      }
-    }
-  ]
+ "actualizado": "2026-12-06",
+ "noticias": [
+  {
+   "cat": "ciencia",
+   "titulo": "Una nave llegó al asteroide que fue chocado a propósito",
+   "texto": "En 2022 la NASA estrelló una nave llamada DART contra el asteroide Dimorfo para ver si podíamos desviar una roca espacial peligrosa. Ahora la nave europea Hera llegó a revisar el «choque» y mandó sus primeras fotos: el asteroide quedó aplanado de un lado y tiene un cráter del tamaño de un estadio.",
+   "dato": "Es la primera vez que los humanos movemos un asteroide. ¡Es un ensayo para proteger la Tierra!",
+   "fuente": "ESA y Universe Today",
+   "fecha": "diciembre 2026",
+   "img": {
+    "archivo": "Dimorphos.jpg",
+    "autor": "NASA/Johns Hopkins APL",
+    "licencia": "Dominio público",
+    "alt": "El asteroide Dimorfo, gris y lleno de piedras, fotografiado por la nave DART segundos antes del choque"
+   }
+  },
+  {
+   "cat": "ufos",
+   "titulo": "Salieron más archivos secretos de OVNIs, ¡algunos de 1952!",
+   "texto": "El gobierno de Estados Unidos publicó su octavo paquete de archivos sobre objetos voladores no identificados: 40 documentos y 3 videos. Uno es un informe de la CIA de 1952 que revisó unos 1,500 reportes de «platillos voladores». Encontraron explicación para la mayoría, pero cerca de 2 de cada 10 se quedaron sin resolver.",
+   "dato": "Muchas luces raras en el cielo resultan ser satélites, aviones o globos. ¡Como estos satélites de la foto!",
+   "fuente": "Departamento de Guerra de EUA vía LiveNOW from FOX",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "StarlinkTrails_Filter_1080.jpg",
+    "autor": "Egon Filter",
+    "licencia": "CC BY 4.0",
+    "alt": "Rayas de luz en el cielo de noche: son satélites que reflejan el sol"
+   }
+  },
+  {
+   "cat": "ciencia",
+   "titulo": "Una nave llegó a Mercurio después de 8 años de viaje",
+   "texto": "La nave BepiColombo, de Europa y Japón, ya da vueltas alrededor de Mercurio, el planeta más cercano al Sol. Tardó más de ocho años en llegar porque tuvo que frenar muchísimo para no pasarse de largo. Ahora va a estudiar sus cráteres y su campo magnético.",
+   "dato": "En Mercurio un año dura solo 88 días de la Tierra. ¡Cumplirías años cada 3 meses!",
+   "fuente": "ESA y Universe Today",
+   "fecha": "diciembre 2026",
+   "img": {
+    "archivo": "Mercury_in_color_-_Prockter07_centered.jpg",
+    "autor": "NASA/Johns Hopkins APL/Carnegie Institution",
+    "licencia": "Dominio público",
+    "alt": "Foto de Mercurio en colores, lleno de cráteres"
+   }
+  },
+  {
+   "cat": "ufos",
+   "titulo": "El misterioso cilindro con picos de Martha's Vineyard",
+   "texto": "Entre los archivos nuevos viene un reporte de 1957: cinco hombres pescaban cerca de la isla Martha's Vineyard, en Estados Unidos, cuando vieron en el cielo un objeto plateado con forma de cilindro y lleno de picos. Dijeron que flotaba, subía, bajaba y luego se iba muy rápido.",
+   "dato": "Dos de los pescadores eran pilotos de la Fuerza Aérea. Hasta hoy nadie sabe qué vieron.",
+   "fuente": "Fuerza Aérea de EUA vía LA Magazine",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Gay_head_cliffs_MV.JPG",
+    "autor": "Jared (Wikimedia Commons)",
+    "licencia": "CC BY-SA 3.0",
+    "alt": "Acantilados de colores junto al mar en la isla Martha's Vineyard"
+   }
+  },
+  {
+   "cat": "ciencia",
+   "titulo": "Papas cultivadas en «tierra de la Luna»",
+   "texto": "Unos científicos sembraron papas en una tierra que imita el suelo de la Luna, mezclada con un poco de abono de lombrices, y ¡crecieron! Otro equipo logró sacar oxígeno de esa misma tierra. Las dos cosas ayudarían a que algún día los astronautas vivan en la Luna.",
+   "dato": "La tierra de la Luna no tiene lombrices ni restos de plantas, por eso hay que ayudarla con abono.",
+   "fuente": "ScienceDaily y Universe Today",
+   "fecha": "diciembre 2026",
+   "img": {
+    "archivo": "Apollo_11_bootprint.jpg",
+    "autor": "NASA (Buzz Aldrin)",
+    "licencia": "Dominio público",
+    "alt": "Huella de una bota de astronauta en el suelo gris de la Luna"
+   }
+  },
+  {
+   "cat": "ufos",
+   "titulo": "Canadá va a estudiar los OVNIs en su Parlamento",
+   "texto": "Los diputados de Canadá votaron 11 a 0 para estudiar cómo se reportan los avistamientos de objetos raros en el cielo. Van a escuchar a expertos en aviones, a militares y a la científica principal del gobierno. Quieren que la gente tenga un lugar serio donde contar lo que ve.",
+   "dato": "Canadá ya tuvo una oficina de OVNIs desde 1967, el mismo año de uno de sus casos más famosos.",
+   "fuente": "CTV News",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Centre_Block_-_Parliament_Hill.jpg",
+    "autor": "Saffron Blaze",
+    "licencia": "CC BY-SA 3.0",
+    "alt": "El edificio del Parlamento de Canadá con su torre de reloj"
+   }
+  },
+  {
+   "cat": "ciencia",
+   "titulo": "Los ositos de agua: los animales más resistentes",
+   "texto": "Los tardígrados u «ositos de agua» miden menos de un milímetro y viven en el musgo. Si se secan, se hacen bolita y pueden aguantar frío extremo, calor y hasta el espacio. Cuando les cae agua otra vez, ¡despiertan como si nada!",
+   "dato": "Tienen 8 patitas con garras y se parecen a un oso gordito visto con microscopio.",
+   "fuente": "Universe Today",
+   "fecha": "diciembre 2026",
+   "img": {
+    "archivo": "SEM_image_of_Milnesium_tardigradum_in_active_state_-_journal.pone.0045682.g001-2.png",
+    "autor": "Schokraie et al. (2012)",
+    "licencia": "CC BY 2.5",
+    "alt": "Un tardígrado visto con microscopio electrónico"
+   }
+  },
+  {
+   "cat": "ciencia",
+   "titulo": "La Voyager 1 ya está a un día-luz de la Tierra",
+   "texto": "La nave Voyager 1 salió de la Tierra hace casi 50 años y sigue viajando. Ahora está tan lejos que sus mensajes tardan un día completo en llegar hasta nosotros, ¡viajando a la velocidad de la luz! Es el objeto hecho por humanos que más lejos ha llegado.",
+   "dato": "Fue diseñada para durar unos pocos años y sigue funcionando.",
+   "fuente": "NASA",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Voyager_spacecraft.jpg",
+    "autor": "NASA/JPL",
+    "licencia": "Dominio público",
+    "alt": "Dibujo de la nave Voyager en el espacio"
+   }
+  },
+  {
+   "cat": "ufos",
+   "titulo": "El gobierno de Estados Unidos mostró más archivos de OVNIs",
+   "texto": "En noviembre se hicieron públicos 43 archivos nuevos sobre cosas que pilotos y soldados vieron en el cielo y no supieron explicar: 40 documentos y 3 videos. Ojo: que algo no se pueda explicar no quiere decir que sean extraterrestres. Los científicos siguen investigando qué podrían ser.",
+   "dato": "OVNI quiere decir Objeto Volador No Identificado: algo que todavía no sabemos qué es.",
+   "fuente": "EarthSky",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Lenticular_clouds_in_High_Arctic_photo-montage.jpg",
+    "autor": "Mbz1",
+    "licencia": "GFDL",
+    "alt": "Nubes lenticulares con forma de platillo volador"
+   }
+  },
+  {
+   "cat": "dinos",
+   "titulo": "Un dinosaurio con cresta de unicornio en el desierto del Sahara",
+   "texto": "Científicos encontraron en Níger una nueva especie de Spinosaurus, al que apodaron la «garza del infierno». Tenía una cresta en la cabeza, probablemente de colores, y dientes hechos para atrapar peces resbalosos. Podía meterse al agua hasta dos metros de profundidad.",
+   "dato": "La búsqueda empezó por una sola línea escrita en un libro de los años sesenta.",
+   "fuente": "Universidad de Chicago",
+   "fecha": "2026",
+   "img": {
+    "archivo": "Spinosaurus_skull_steveoc.jpg",
+    "autor": "Steveoc 86",
+    "licencia": "CC BY-SA 3.0",
+    "alt": "Dibujo del cráneo de un Spinosaurus"
+   }
+  },
+  {
+   "cat": "ciencia",
+   "titulo": "¿Hay un planeta enano escondido más allá de Plutón?",
+   "texto": "Unos astrónomos encontraron pistas de un posible planeta enano muy grande, más lejos que Plutón. Está tan lejos y es tan oscuro que es muy difícil de ver. Si se confirma, nuestro sistema solar tendría un vecino nuevo.",
+   "dato": "Plutón también es un planeta enano desde 2006.",
+   "fuente": "ScienceDaily",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Pluto_in_True_Color_-_High-Res.jpg",
+    "autor": "NASA/JHUAPL/SwRI/Alex Parker",
+    "licencia": "Dominio público",
+    "alt": "Plutón en sus colores reales, visto por la nave New Horizons"
+   }
+  },
+  {
+   "cat": "fantasmas",
+   "titulo": "¿Fantasmas? Lo que dice la ciencia",
+   "texto": "Mucha gente cuenta historias de fantasmas, pero la ciencia no ha encontrado ninguna prueba de que existan. Los investigadores dicen que casi siempre son cosas normales que nuestro cerebro confunde: sombras, ruidos de la casa o reflejos. Una vez, un «fantasma» en una foto era solo la luz de la luna brillando en el piso mojado.",
+   "dato": "Que no sepas explicar algo no significa que no tenga explicación.",
+   "fuente": "Live Science y Skeptoid",
+   "fecha": "2026",
+   "img": {
+    "archivo": "Martian_face_viking_cropped.jpg",
+    "autor": "NASA/Viking 1",
+    "licencia": "Dominio público",
+    "alt": "La «cara en Marte»: una montaña que parece una cara por las sombras"
+   }
+  },
+  {
+   "cat": "dinos",
+   "titulo": "Un dinosaurio «musculoso» parecido a un ave",
+   "texto": "En Nuevo México, Estados Unidos, encontraron un dinosaurio nuevo llamado Dinevenator robustus. Vivió hace más de 70 millones de años, era pariente de las aves y era más grande y fuerte que sus primos.",
+   "dato": "Las aves de hoy son descendientes de los dinosaurios.",
+   "fuente": "Source NM",
+   "fecha": "agosto 2026",
+   "img": {
+    "archivo": "Troodon_head_neck_NHM.jpg",
+    "autor": "Ballista",
+    "licencia": "GFDL",
+    "alt": "Escultura de la cabeza de un troodóntido en el Museo de Historia Natural de Londres"
+   }
+  },
+  {
+   "cat": "dinos",
+   "titulo": "Un fósil que guardó hasta el estómago",
+   "texto": "Encontraron un reptil marino de hace 245 millones de años tan bien conservado que todavía se ven su estómago, su hígado y sus intestinos. Se llama Austronaga minuta y vivía en el mar.",
+   "dato": "Casi siempre solo se conservan los huesos; las partes blandas son rarísimas.",
+   "fuente": "ScienceDaily",
+   "fecha": "septiembre 2026",
+   "img": {
+    "archivo": "Platypterygius_sp._(fossil_ichthyosaur)_(Cretaceous;_Weston_County,_Wyoming,_USA)_1_(35789523805).jpg",
+    "autor": "James St. John",
+    "licencia": "CC BY 2.0",
+    "alt": "Fósil de un reptil marino llamado ictiosaurio"
+   }
+  },
+  {
+   "cat": "clima",
+   "titulo": "Ríos en el cielo: así llegan las lluvias del Súper El Niño",
+   "texto": "Este año hay un Súper El Niño: el mar del Pacífico está más caliente de lo normal y eso cambia el clima. Una de sus formas de traer lluvia son los «ríos atmosféricos», bandas largas de vapor de agua que viajan por el cielo y sueltan mucha lluvia de golpe. Por eso en Tijuana hay que estar preparados.",
+   "dato": "Un río atmosférico puede llevar más agua que el río más grande de la Tierra.",
+   "fuente": "AP y AccuWeather",
+   "fecha": "noviembre 2026",
+   "img": {
+    "archivo": "Worldview_Tour-_Atmospheric_Rivers_(SVS5180_-_Worldview_AtmosphericRivers).png",
+    "autor": "NASA",
+    "licencia": "Dominio público",
+    "alt": "Imagen de satélite de un río atmosférico"
+   }
+  },
+  {
+   "cat": "clima",
+   "titulo": "Dos soles en el cielo: el fenómeno del «perro de sol»",
+   "texto": "A veces parece que hay dos o tres soles. Se llama «perro de sol» o parhelio y pasa cuando la luz atraviesa cristalitos de hielo muy altos en el cielo. ¡Es como si el cielo fuera un prisma gigante!",
+   "dato": "Nunca veas el sol directamente: busca el fenómeno con lentes de sol y a un lado.",
+   "fuente": "Green Matters",
+   "fecha": "2026",
+   "img": {
+    "archivo": "Parhelion_-NOAA.jpg",
+    "autor": "Grant W. Goodge / NOAA",
+    "licencia": "Dominio público",
+    "alt": "Un perro de sol junto al sol al atardecer"
+   }
+  }
+ ]
 }

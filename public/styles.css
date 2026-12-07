@@ -596,3 +596,35 @@ body[data-view="home"]::before{display:none}
 .missed li{padding:10px 14px;border-radius:12px;background:#fff7f8;border:1px solid #f3c6cf;font-size:17px}
 .missed span{display:block;color:var(--ink-soft);font-size:15px;margin-top:2px}
 @media (max-width:760px){.words{grid-template-columns:1fr}.examtopics .barrow{grid-template-columns:120px 1fr 44px}}
+
+/* clima de Tijuana */
+.wx{padding:clamp(56px,8vw,96px) 0;background:linear-gradient(180deg,#e6f3ff,#f6fbff)}
+.wx__top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center;margin-bottom:28px}
+.wx__photo{margin:0;border-radius:24px;overflow:hidden;aspect-ratio:16/10;background:#bcd8f2;box-shadow:0 12px 30px rgb(19 34 53/.14)}
+.wx__photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 400ms var(--ease-out)}
+.wx__photo:hover img{transform:scale(1.03)}
+.wx__photo.noimg img{display:none}
+.wx__head h2{margin:0 0 12px}
+.wx__now{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:18px;color:var(--ink-soft);max-width:none}
+.wx__now b{font-family:var(--font-hand);font-weight:800;font-size:56px;line-height:1;color:var(--ink)}
+.wx__big{font-size:52px;line-height:1}
+.wx__lead{color:var(--ink-soft);margin:0}
+.wxdays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.wxday{background:#fff;border:2px solid var(--grid-strong);border-radius:18px;padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform 150ms var(--ease-out)}
+.wxday:hover{transform:translateY(-2px)}
+.wxday.on{border-color:var(--azul);box-shadow:0 0 0 3px rgb(37 99 235/.15)}
+.wxday p{margin:0;max-width:none}
+.wxday__d{font-weight:800;font-size:17px}
+.wxday__d small{display:block;font-weight:400;font-size:13px;color:var(--ink-soft)}
+.wxday__e{font-size:42px;line-height:1.1;margin:4px 0}
+.wxday__n{font-size:14px;color:var(--ink-soft)}
+.wxday__t{display:flex;gap:8px;align-items:baseline;justify-content:center}
+.wxday__t b{font-family:var(--font-hand);font-weight:800;font-size:28px}
+.wxday__t span{color:var(--ink-soft);font-size:17px}
+.wxday__r{font-size:13px;color:var(--ink-soft)}
+.wxday__tip{margin-top:6px!important;font-size:13px;font-weight:700;background:#fff6d6;border-radius:10px;padding:4px 8px}
+.wx__off{grid-column:1/-1;color:var(--ink-soft);list-style:none}
+.wx__credit{margin:18px 0 0;font-size:13px;color:var(--ink-soft);max-width:none}
+.wx__credit a{color:inherit}
+@media (max-width:1100px){.wxdays{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:760px){.wx__top{grid-template-columns:1fr}.wxdays{grid-template-columns:repeat(2,minmax(0,1fr))}}
