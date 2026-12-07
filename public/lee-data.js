@@ -149,6 +149,55 @@ window.LEE = {
    "abierta": "Cuenta qué pasó primero, después y al final."
   },
   {
+   "id": "huerto",
+   "nivel": 2,
+   "titulo": "El huerto de la escuela",
+   "texto": "Los alumnos de tercer grado sembraron un huerto en el patio. Plantaron lechugas, rábanos y cilantro. Cada mañana, un equipo regaba las plantas. Una semana hizo mucho calor y se les olvidó regar. Las hojas se pusieron amarillas. Desde entonces, hicieron un calendario para que nadie olvidara su turno. Al final del mes, prepararon una ensalada con lo que cosecharon.",
+   "preguntas": [
+    {
+     "t": "Detalle",
+     "q": "¿Qué plantaron los alumnos en el huerto?",
+     "ops": [
+      "Tomates y maíz.",
+      "Lechugas, rábanos y cilantro.",
+      "Flores y árboles."
+     ],
+     "a": 1
+    },
+    {
+     "t": "¿Qué pasó?",
+     "q": "¿Qué les pasó a las plantas en la semana de calor?",
+     "ops": [
+      "Crecieron el doble.",
+      "Se pusieron amarillas.",
+      "Se las comieron los pájaros."
+     ],
+     "a": 1
+    },
+    {
+     "t": "¿Por qué pasó?",
+     "q": "¿Por qué hicieron un calendario?",
+     "ops": [
+      "Para que nadie olvidara su turno de regar.",
+      "Para saber cuándo había vacaciones.",
+      "Para contar los rábanos."
+     ],
+     "a": 0
+    },
+    {
+     "t": "Idea principal",
+     "q": "¿Cuál es la idea principal?",
+     "ops": [
+      "El calor es bueno para las lechugas.",
+      "A los niños no les gusta la ensalada.",
+      "Cuidar un huerto requiere organización y constancia."
+     ],
+     "a": 2
+    }
+   ],
+   "abierta": "¿Qué aprendieron los alumnos? Explícalo con tus palabras."
+  },
+  {
    "id": "canelo",
    "nivel": 2,
    "titulo": "Un perro en la lluvia",
