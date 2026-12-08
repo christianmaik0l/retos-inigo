@@ -647,7 +647,7 @@ const CASA = [
   ['ayuda', 'Preguntarle a mamá o papá si necesitan ayuda con algo', '🤝'],
   ['gracias', 'Pensar: ¿de qué estoy agradecido hoy?', '💛'],
 ];
-const CASA_PTS = 5, CASA_BONO = 10;
+const CASA_PTS = 2.5, CASA_BONO = 10;
 function casaHoy() { const k = isoDay(); if (!S.casa || S.casa.day !== k) S.casa = { day: k, done: [], gracias: '' }; return S.casa; }
 function casaHTML() {
   const c = casaHoy(), n = c.done.length, all = n === CASA.length;
