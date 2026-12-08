@@ -8,6 +8,7 @@ import { getStore } from '@netlify/blobs';
 
 const MAX_IMG = 4_000_000;
 const PTS = { bien: 30, casi: 15, repetir: 0 };
+const PTS_CASA = { bien: 2.5, repetir: 0 }; // evidencia de actividades en casa (cama, Luna)
 const sinCache = { 'cache-control': 'no-store' };
 const txt = (v, n) => String(v ?? '').slice(0, n);
 
@@ -32,7 +33,7 @@ export default async (req) => {
     if (f.img.length > MAX_IMG) return Response.json({ error: 'Foto demasiado grande' }, { status: 413 });
     if (!lista.some(x => x.id === f.id)) {
       await store.set(`foto-${f.id}`, f.img);
-      lista.push({ id: f.id, at: Date.now(), clave: txt(f.clave, 40), titulo: txt(f.titulo, 120), estado: 'pendiente', nota: '', pts: 0 });
+      lista.push({ id: f.id, at: Date.now(), clave: txt(f.clave, 40), titulo: txt(f.titulo, 120), dia: txt(f.dia, 10), estado: 'pendiente', nota: '', pts: 0 });
       await store.setJSON('fotos-indice', lista);
     }
     return Response.json({ ok: true, fotos: lista }, { headers: sinCache });
@@ -42,9 +43,12 @@ export default async (req) => {
     if (req.headers.get('x-pin') !== (process.env.PAPA_PIN || '4827')) return Response.json({ error: 'PIN incorrecto' }, { status: 401 });
     const body = await req.json().catch(() => ({}));
     const x = lista.find(y => y.id === body.id);
-    if (!x || !(body.estado in PTS)) return Response.json({ error: 'Datos inválidos' }, { status: 400 });
-    const antes = x.pts || 0, ahora = PTS[body.estado];
+    const tabla = x && x.clave.startsWith('casa-') ? PTS_CASA : PTS;
+    if (!x || !(body.estado in tabla)) return Response.json({ error: 'Datos inválidos' }, { status: 400 });
+    const antes = x.pts || 0, ahora = tabla[body.estado];
     x.estado = body.estado; x.nota = txt(body.nota, 300); x.pts = ahora; x.revisada = Date.now();
+    // las fotos de casa se borran en cuanto se revisan (solo queda el registro); las del cuaderno se conservan
+    if (x.clave.startsWith('casa-') && !x.borrada) { await store.delete(`foto-${x.id}`); x.borrada = true; }
     await store.setJSON('fotos-indice', lista);
     const delta = ahora - antes; // si cambia de calificación, solo se ajusta la diferencia (y nunca se quita lo ya ganado)
     if (delta > 0) {

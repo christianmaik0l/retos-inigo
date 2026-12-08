@@ -757,3 +757,7 @@ button.casa__item:hover:not(:disabled){transform:translateY(-2px);border-color:#
 .avance__metas li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:#fff;color:var(--ink-soft)}
 .avance__metas li.ok{color:var(--ink);font-weight:700;background:#e7f6ee}
 .avance__metas em{font-style:normal;font-size:14px}
+label.casa__item{cursor:pointer;transition:transform 150ms var(--ease-out),border-color 150ms}
+label.casa__item:hover:not(.is-pend){transform:translateY(-2px);border-color:#e0a100}
+.casa__list li.pend .casa__item{background:#f3f8ff;border-color:#bcd3ee;cursor:default}
+.casa__list li.pend .casa__chk{background:#dde8f5;color:#2b4a72}

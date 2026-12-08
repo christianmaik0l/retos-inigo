@@ -173,8 +173,8 @@ function line(e) {
     case 'jornada': return ['ok', 'flag', `Terminó su jornada (${esc(e.ptsHoy ?? 0)} puntos, ${esc(e.rondasHoy ?? 0)} rondas)<span class="refl"><b>Lo más difícil:</b> ${esc(e.dificil)}<br><b>Lo más fácil:</b> ${esc(e.facil)}<br><b>Está agradecido por:</b> ${esc(e.gracias)}</span>`];
     case 'examen': return ['info', 'flag', `Hizo el examen del viernes: <b>${esc(e.puntaje)}/${esc(e.total)}</b><span class="refl"><b>Debe estudiar:</b> ${esc(e.estudiar)}<br><b>Por tema:</b> ${esc(e.temas)}</span>`];
     case 'lectura': return ['ok', 'flag', `Leyó <b>${esc(e.titulo)}</b>: ${esc(e.aciertos)}/${esc(e.total)} preguntas a la primera, +${esc(e.ganados)} puntos<span class="refl"><b>${esc(e.pregunta)}</b><br>«${esc(e.abierta)}»</span>`];
-    case 'foto': return ['info', 'eye', `Mandó la foto de su hoja <b>${esc(e.titulo)}</b> · revísala arriba en «Hojas del cuaderno»`];
-    case 'calificada': return ['gift', 'check', `Calificaste su hoja <b>${esc(e.titulo)}</b>: ${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[e.estado])}${e.pts ? ` (+${esc(e.pts)} puntos)` : ''}`];
+    case 'foto': return ['info', 'eye', `Mandó una foto: <b>${esc(e.titulo)}</b> · revísala arriba en «Fotos por revisar»`];
+    case 'calificada': return ['gift', 'check', `Revisaste <b>${esc(e.titulo)}</b>: ${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[e.estado])}${e.pts ? ` (+${esc(e.pts)} puntos)` : ''}`];
     case 'racha': return ['gift', 'flag', `Racha de <b>${esc(e.dias)} ${+e.dias === 1 ? 'día' : 'días'}</b> seguidos: +${esc(e.bono)} puntos extra`];
     case 'noticia': return ['info', 'play', `Opinó sobre la noticia <b>${esc(e.titulo)}</b>${e.ok ? ' (contestó bien la pregunta)' : ''}<span class="refl"><b>${esc(e.pregunta)}</b><br>«${esc(e.opinion)}»</span>`];
     case 'casa': return ['ok', 'check', `En casa: <b>${esc(e.actividad)}</b>${e.gracias ? `<span class="refl"><b>Está agradecido por:</b> «${esc(e.gracias)}»</span>` : ''}`];
@@ -240,17 +240,21 @@ function breakdown(ev, now) {
 
 const PAPEL = Object.fromEntries((window.LEE?.papel || []).map(e => [e.id, e]));
 function fotosCard(fotos) {
-  if (!fotos.length) return '<section class="pcard"><h2>Hojas del cuaderno</h2><p class="empty">Cuando Iñigo mande la foto de una hoja escrita a mano, aparece aquí para que la califiques.</p></section>';
+  if (!fotos.length) return '<section class="pcard"><h2>Fotos por revisar</h2><p class="empty">Cuando Iñigo mande la foto de una hoja escrita a mano o de su cama y Luna, aparece aquí para que la revises.</p></section>';
   const pend = fotos.filter(f => f.estado === 'pendiente'), done = fotos.filter(f => f.estado !== 'pendiente').slice(-6).reverse();
   const img = f => `<a href="/api/fotos?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener" class="fimg"><img src="/api/fotos?id=${encodeURIComponent(f.id)}" alt="Hoja de Iñigo: ${esc(f.titulo)}" loading="lazy"></a>`;
-  return `<section class="pcard fotos"><h2>Hojas del cuaderno${pend.length ? ` <span class="badge">${pend.length} por revisar</span>` : ''}</h2>
-    ${pend.map(f => { const e = PAPEL[f.clave]; return `<div class="fpend">${img(f)}<div>
+  return `<section class="pcard fotos"><h2>Fotos por revisar${pend.length ? ` <span class="badge">${pend.length} por revisar</span>` : ''}</h2>
+    ${pend.map(f => { const e = PAPEL[f.clave]; if (f.clave.startsWith('casa-')) return `<div class="fpend">${img(f)}<div>
+      <p><b>Evidencia en casa:</b> ${esc(f.titulo)} · ${dayLabel(dayKey(f.at))}, ${hhmm(f.at)}</p>
+      <p class="muted" style="font-size:14px">Al revisarla, la foto se borra para no ocupar espacio.</p>
+      <div class="fbtns"><button class="btn" data-grade="bien" data-id="${f.id}">Sí la hizo · +2.5</button><button class="small-btn" data-grade="repetir" data-id="${f.id}">No cuenta</button></div>
+    </div></div>`; return `<div class="fpend">${img(f)}<div>
       <p><b>${esc(f.titulo)}</b> · ${dayLabel(dayKey(f.at))}, ${hhmm(f.at)}</p>
       ${e ? `<p class="fkey"><span>${e.libre ? 'Qué revisar' : 'Así debe quedar'}:</span> ${esc(e.con)}</p>` : ''}
       <input class="fnota" data-nota="${f.id}" placeholder="Nota para Iñigo (opcional)" maxlength="300">
       <div class="fbtns"><button class="btn" data-grade="bien" data-id="${f.id}">Bien · +30</button><button class="small-btn" data-grade="casi" data-id="${f.id}">Casi · +15</button><button class="small-btn" data-grade="repetir" data-id="${f.id}">Que la repita</button></div>
     </div></div>`; }).join('')}
-    ${done.length ? `<h3 class="feedh">Ya calificadas</h3><ul class="fdone">${done.map(f => `<li><a href="/api/fotos?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.titulo)}</a><span>${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[f.estado])}${f.pts ? ` · +${f.pts}` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${done.length ? `<h3 class="feedh">Ya calificadas</h3><ul class="fdone">${done.map(f => `<li>${f.borrada ? `<span>${esc(f.titulo)} <small class="muted">(foto borrada)</small></span>` : `<a href="/api/fotos?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>`}<span>${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[f.estado])}${f.pts ? ` · +${f.pts}` : ''}</span></li>`).join('')}</ul>` : ''}
   </section>`;
 }
 function render(d) {

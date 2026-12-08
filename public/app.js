@@ -649,27 +649,60 @@ const CASA = [
 ];
 const CASA_PTS = 2.5, CASA_BONO = 10;
 function casaHoy() { const k = isoDay(); if (!S.casa || S.casa.day !== k) S.casa = { day: k, done: [], gracias: '' }; return S.casa; }
+const CASA_FOTO = { cama: 'Tendí mi cama', luna: 'Revisé el agua y la comida de Luna' }; // estas necesitan foto de evidencia
 function casaHTML() {
   const c = casaHoy(), n = c.done.length, all = n === CASA.length;
+  c.pend = c.pend || {};
   return `<div class="casa__in">
     <div class="casa__head"><h2 id="casa-title">Puntos por actividades en casa</h2>
-      <p>${all ? `¡Completaste todo hoy! Ganaste ${CASA.length * CASA_PTS + CASA_BONO} puntos. Mañana se vuelve a llenar.` : `${CASA_PTS} puntos por cada una y ${CASA_BONO} extra si haces las ${CASA.length}. Hoy llevas ${n} de ${CASA.length}.`}</p></div>
-    <ul class="casa__list">${CASA.map(([k, t, e]) => { const ok = c.done.includes(k); return `<li class="${ok ? 'ok' : ''}">
+      <p>${all ? `¡Completaste todo hoy! Mañana se vuelve a llenar.` : `${CASA_PTS} puntos por cada una y ${CASA_BONO} extra si haces las ${CASA.length}. Hoy llevas ${n} de ${CASA.length}.`}</p></div>
+    <ul class="casa__list">${CASA.map(([k, t, e]) => { const ok = c.done.includes(k), pend = c.pend[k]; return `<li class="${ok ? 'ok' : pend ? 'pend' : ''}">
       ${k === 'gracias' && !ok ? `<div class="casa__item"><span class="casa__e">${e}</span><span class="casa__t">${t}</span></div>
         <form class="casa__gr" data-casa-form><input id="casaGr" maxlength="200" placeholder="Hoy estoy agradecido por…" autocomplete="off"><button class="small-btn" type="submit">Listo</button></form>`
+      : CASA_FOTO[k] && !ok ? `<label class="casa__item ${pend ? 'is-pend' : ''}"><input type="file" accept="image/*" capture="environment" hidden data-casa-foto="${k}" ${pend ? 'disabled' : ''}>
+          <span class="casa__e">${e}</span><span class="casa__t">${t}<small>${pend ? 'Foto enviada. Papá o mamá la van a revisar.' : c.rech?.[k] ? 'No contó. Toma otra foto.' : 'Toma una foto como evidencia'}</small></span>
+          <span class="casa__chk">${pend ? '⏳ En revisión' : `📷 Foto · +${CASA_PTS}`}</span></label>`
       : `<button class="casa__item" data-act="casa" data-k="${k}" ${ok ? 'disabled' : ''} aria-pressed="${ok}"><span class="casa__e">${e}</span><span class="casa__t">${t}${k === 'gracias' && ok && c.gracias ? `<small>«${escH(c.gracias)}»</small>` : ''}</span><span class="casa__chk">${ok ? icon('check') : `+${CASA_PTS}`}</span></button>`}</li>`; }).join('')}</ul>
   </div>`;
 }
+function casaBono() {
+  const c = casaHoy();
+  if (c.done.length === CASA.length && !c.bono) { c.bono = true; addPoints(CASA_BONO); setTimeout(() => { sfx('fanfare'); confetti(); }, 200); }
+}
 function casaMark(k, txt) {
-  const c = casaHoy(); if (c.done.includes(k)) return;
+  const c = casaHoy(); if (c.done.includes(k) || CASA_FOTO[k]) return;
   c.done.push(k); if (k === 'gracias') c.gracias = txt;
-  let g = CASA_PTS; if (c.done.length === CASA.length) g += CASA_BONO;
-  addPoints(g); sfx('win'); confetti();
+  addPoints(CASA_PTS); sfx('win'); confetti(); casaBono();
   track('casa', { actividad: CASA.find(x => x[0] === k)[1], gracias: k === 'gracias' ? txt : undefined, hechas: c.done.length });
   save(); refreshCounters();
   const box = $('#casa'); if (box) box.innerHTML = casaHTML();
 }
-
+async function casaFoto(k, file) {
+  const c = casaHoy(); c.pend = c.pend || {};
+  try {
+    if (!LIVE) throw new Error('local');
+    const img = await shrinkImage(file), id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const r = await fetch('/api/fotos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ foto: { id, clave: 'casa-' + k, titulo: CASA_FOTO[k], dia: c.day, img } }) });
+    if (!r.ok) throw new Error('up');
+    FOTOS = (await r.json()).fotos || FOTOS;
+    c.pend[k] = id; if (c.rech) delete c.rech[k];
+    track('foto', { titulo: CASA_FOTO[k] + ' (evidencia en casa)' });
+    sfx('win'); save();
+  } catch { alert('No se pudo mandar la foto. Revisa el internet e intenta otra vez.'); }
+  const box = $('#casa'); if (box) box.innerHTML = casaHTML();
+}
+function casaRevisadas() {
+  // cuando papá o mamá revisan la foto: si la aprobaron, cuenta (los puntos los suma el servidor); si no, puede intentarlo otra vez
+  const c = casaHoy(); if (!c.pend) return;
+  let cambio = false;
+  for (const [k, id] of Object.entries(c.pend)) {
+    const f = (FOTOS || []).find(x => x.id === id); if (!f || f.estado === 'pendiente') continue;
+    delete c.pend[k]; cambio = true;
+    if (f.estado === 'bien') { if (!c.done.includes(k)) c.done.push(k); casaBono(); }
+    else (c.rech ||= {})[k] = true;
+  }
+  if (cambio) { save(); const box = $('#casa'); if (box) box.innerHTML = casaHTML(); syncCloud(false); }
+}
 /* ---------------- clima de Tijuana (Open-Meteo, sin llave) ---------------- */
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=32.5149&longitude=-117.0382&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=America%2FTijuana&forecast_days=7';
 const WX_KEY = 'inigo-clima-v1';
@@ -1483,7 +1516,7 @@ let FOTOS = null;
 async function loadFotos() {
   if (!LIVE) return FOTOS || [];
   try { const r = await fetch('/api/fotos', { cache: 'no-store' }); if (r.ok) FOTOS = (await r.json()).fotos || []; } catch {}
-  checkGraded();
+  checkGraded(); casaRevisadas();
   return FOTOS || [];
 }
 function checkGraded() {
@@ -1628,6 +1661,7 @@ function viewGuia() {
   </div>`;
 }
 
+document.addEventListener('change', e => { const k = e.target.dataset?.casaFoto; if (k && e.target.files[0]) casaFoto(k, e.target.files[0]); });
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-casa-form]')) return;
   e.preventDefault();
