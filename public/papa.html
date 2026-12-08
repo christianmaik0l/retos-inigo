@@ -177,6 +177,7 @@ function line(e) {
     case 'calificada': return ['gift', 'check', `Calificaste su hoja <b>${esc(e.titulo)}</b>: ${esc({ bien: 'Bien', casi: 'Casi', repetir: 'Repetir' }[e.estado])}${e.pts ? ` (+${esc(e.pts)} puntos)` : ''}`];
     case 'racha': return ['gift', 'flag', `Racha de <b>${esc(e.dias)} ${+e.dias === 1 ? 'día' : 'días'}</b> seguidos: +${esc(e.bono)} puntos extra`];
     case 'noticia': return ['info', 'play', `Opinó sobre la noticia <b>${esc(e.titulo)}</b>${e.ok ? ' (contestó bien la pregunta)' : ''}<span class="refl"><b>${esc(e.pregunta)}</b><br>«${esc(e.opinion)}»</span>`];
+    case 'casa': return ['ok', 'check', `En casa: <b>${esc(e.actividad)}</b>${e.gracias ? `<span class="refl"><b>Está agradecido por:</b> «${esc(e.gracias)}»</span>` : ''}`];
     case 'canje': return ['gift', 'gift', `Canjeó un vale de <b>${esc(e.robux)} Robux</b> (${esc(e.code)})`];
     default: return ['info', 'play', esc(e.t)];
   }

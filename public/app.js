@@ -597,15 +597,77 @@ function wordsHTML() {
 }
 
 const isFriday = () => new Date().getDay() === 5;
+const robuxOwe = () => { const t = Math.floor(S.robux || 0); return Math.max(0, t - Math.min(t, S.robuxPaid || 0)); };
 const fridayNote = () => `<p class="viernes ${isFriday() ? 'hoy' : ''}">${icon('gift')}<span>${isFriday() ? '¡Hoy es viernes! En la tarde o noche te entregan tus Robux.' : 'Los Robux se entregan los <b>viernes por la tarde o noche</b>.'}</span></p>`;
 function goalHTML() {
   const e = S.earned || 0, lvl = Math.floor(Math.sqrt(e / 50)) + 1, base = 50 * (lvl - 1) ** 2, next = 50 * lvl ** 2;
   const pct = Math.max(2, Math.min(100, (e - base) / (next - base) * 100));
   return `<div class="goalcard__row"><b>Nivel ${lvl}</b><small>Te faltan ${fmt(next - e)} puntos para el nivel ${lvl + 1}</small></div>
     <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Avance al siguiente nivel"><span style="width:calc(${pct}% - 6px)"></span></div>
-    <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(Math.floor(S.robux || 0))}</b> Robux ganados</span><span class="muted">${fmt(S.earned || 0)} puntos en total</span></div>
+    <div class="goalcard__rb">${icon('gift')}<span><b>${fmt(robuxOwe())}</b> Robux te llegan este viernes</span><span class="muted">${fmt(Math.floor(S.robux || 0))} ganados desde que empezaste</span></div>
     ${rachaHTML()}
+    ${avanceHTML(false)}
     ${fridayNote()}`;
+}
+
+
+/* ---------------- cuánto ha avanzado, en cosas que se pueden imaginar ---------------- */
+// Cada punto ganado = 1 metro caminando en línea recta.
+const METAS = [
+  [105, 'una cancha de futbol', '⚽'],
+  [330, 'subir la Torre Eiffel', '🗼'],
+  [828, 'subir el edificio más alto del mundo', '🏙️'],
+  [8849, 'subir el monte Everest', '🏔️'],
+  [20000, 'ir de Tijuana a Rosarito (más o menos)', '🏖️'],
+  [42195, 'correr un maratón completo', '🏃'],
+  [100000, 'ir de Tijuana a Ensenada', '🐋'],
+  [180000, 'ir de Tijuana a Mexicali', '🌵'],
+  [1000000, 'cruzar casi toda la península de Baja California', '🗺️'],
+];
+const km = m => m >= 1000 ? `${(m / 1000).toLocaleString('es-MX', { maximumFractionDigits: 1 })} km` : `${fmt(m)} metros`;
+function avanceHTML(big) {
+  const m = Math.floor(S.earned || 0);
+  const hechas = METAS.filter(x => m >= x[0]), sig = METAS.find(x => m < x[0]);
+  const ult = hechas[hechas.length - 1];
+  const prev = ult ? ult[0] : 0, pct = sig ? Math.max(3, Math.min(100, (m - prev) / (sig[0] - prev) * 100)) : 100;
+  const canchas = Math.floor(m / 105);
+  return `<div class="avance ${big ? 'big' : ''}">
+    <p class="avance__t">🚶 Si cada punto que has ganado fuera un metro caminando en línea recta, ya llevas <b>${km(m)}</b>${canchas >= 2 ? `: ¡como cruzar <b>${fmt(canchas)} canchas de futbol</b> seguidas!` : '.'}</p>
+    ${ult ? `<p class="avance__ok">${ult[2]} Ya alcanzaste para ${ult[1]}.</p>` : ''}
+    ${sig ? `<div class="avance__bar"><span style="width:${pct}%"></span></div><p class="avance__sig">Siguiente meta: ${sig[2]} <b>${sig[1]}</b> (${km(sig[0])}). Te faltan ${km(sig[0] - m)}.</p>` : '<p class="avance__sig">¡Llegaste a la meta más lejana!</p>'}
+    ${big ? `<ul class="avance__metas">${METAS.map(x => `<li class="${m >= x[0] ? 'ok' : ''}"><span>${x[2]}</span>${x[1]}<em>${km(x[0])}</em></li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+
+/* ---------------- puntos por actividades en casa ---------------- */
+const CASA = [
+  ['cama', 'Tender mi cama', '🛏️'],
+  ['luna', 'Revisar si Luna tiene agua y comida', '🐶'],
+  ['dientes', 'Lavarme los dientes', '🪥'],
+  ['ayuda', 'Preguntarle a mamá o papá si necesitan ayuda con algo', '🤝'],
+  ['gracias', 'Pensar: ¿de qué estoy agradecido hoy?', '💛'],
+];
+const CASA_PTS = 5, CASA_BONO = 10;
+function casaHoy() { const k = isoDay(); if (!S.casa || S.casa.day !== k) S.casa = { day: k, done: [], gracias: '' }; return S.casa; }
+function casaHTML() {
+  const c = casaHoy(), n = c.done.length, all = n === CASA.length;
+  return `<div class="casa__in">
+    <div class="casa__head"><h2 id="casa-title">Puntos por actividades en casa</h2>
+      <p>${all ? `¡Completaste todo hoy! Ganaste ${CASA.length * CASA_PTS + CASA_BONO} puntos. Mañana se vuelve a llenar.` : `${CASA_PTS} puntos por cada una y ${CASA_BONO} extra si haces las ${CASA.length}. Hoy llevas ${n} de ${CASA.length}.`}</p></div>
+    <ul class="casa__list">${CASA.map(([k, t, e]) => { const ok = c.done.includes(k); return `<li class="${ok ? 'ok' : ''}">
+      ${k === 'gracias' && !ok ? `<div class="casa__item"><span class="casa__e">${e}</span><span class="casa__t">${t}</span></div>
+        <form class="casa__gr" data-casa-form><input id="casaGr" maxlength="200" placeholder="Hoy estoy agradecido por…" autocomplete="off"><button class="small-btn" type="submit">Listo</button></form>`
+      : `<button class="casa__item" data-act="casa" data-k="${k}" ${ok ? 'disabled' : ''} aria-pressed="${ok}"><span class="casa__e">${e}</span><span class="casa__t">${t}${k === 'gracias' && ok && c.gracias ? `<small>«${escH(c.gracias)}»</small>` : ''}</span><span class="casa__chk">${ok ? icon('check') : `+${CASA_PTS}`}</span></button>`}</li>`; }).join('')}</ul>
+  </div>`;
+}
+function casaMark(k, txt) {
+  const c = casaHoy(); if (c.done.includes(k)) return;
+  c.done.push(k); if (k === 'gracias') c.gracias = txt;
+  let g = CASA_PTS; if (c.done.length === CASA.length) g += CASA_BONO;
+  addPoints(g); sfx('win'); confetti();
+  track('casa', { actividad: CASA.find(x => x[0] === k)[1], gracias: k === 'gracias' ? txt : undefined, hechas: c.done.length });
+  save(); refreshCounters();
+  const box = $('#casa'); if (box) box.innerHTML = casaHTML();
 }
 
 /* ---------------- clima de Tijuana (Open-Meteo, sin llave) ---------------- */
@@ -728,6 +790,7 @@ function viewHome() {
   setTimeout(renderNews);
   setTimeout(renderWeather);
   homeEl.innerHTML = `
+  <section class="casa" id="casa" aria-labelledby="casa-title">${casaHTML()}</section>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__in">
       <div>
@@ -1053,13 +1116,19 @@ function viewRobux() {
   main.innerHTML = `<div class="view">
     <div class="bar"><button class="back" data-act="home">${icon('back')} Inicio</button></div>
     <h2>Mis Robux</h2>
-    <div class="big-robux"><b>${fmt(total)}</b><span class="hand" style="font-size:26px;font-weight:700">Robux ganados</span></div>
+    <div class="recibe">
+      <p class="recibe__k">${isFriday() ? 'Hoy en la tarde o noche te llegan' : 'Este viernes te llegan'}</p>
+      <p class="recibe__n"><b>${fmt(owe)}</b> Robux</p>
+      <p class="recibe__s">Son los que has ganado desde la última vez que te compraron. Los que ya te compraron no se vuelven a contar.</p>
+    </div>
     <div class="stats">
-      <div class="stat"><b>${fmt(owe)}</b><span>por recibir</span></div>
+      <div class="stat"><b>${fmt(total)}</b><span>Robux ganados desde que empezaste</span></div>
       <div class="stat"><b>${fmt(paid)}</b><span>ya te compraron</span></div>
       <div class="stat"><b>${fmt(S.points)}</b><span>puntos</span></div>
     </div>
-    <p class="muted">Cada reto que resuelves suma Robux. Papá y mamá ven tu total en su panel y te los compran.</p>
+    <p class="muted">¡Mira todo lo que has avanzado! Ganaste ${fmt(total)} Robux en total: ${fmt(paid)} ya los tienes y ${fmt(owe)} te llegan ${isFriday() ? 'hoy' : 'este viernes'}.</p>
+    <h3 class="examh">¿Qué tan lejos has llegado?</h3>
+    ${avanceHTML(true)}
     ${fridayNote()}
     ${isFriday() ? examBanner() : ''}
   </div>`;
@@ -1559,6 +1628,13 @@ function viewGuia() {
   </div>`;
 }
 
+document.addEventListener('submit', e => {
+  if (!e.target.matches('[data-casa-form]')) return;
+  e.preventDefault();
+  const v = ($('#casaGr')?.value || '').trim();
+  if (v.split(/\s+/).filter(Boolean).length < 2) { $('#casaGr').placeholder = 'Escribe por qué estás agradecido (2 palabras o más)'; $('#casaGr').focus(); return; }
+  casaMark('gracias', v.slice(0, 200));
+});
 /* ---------------- events ---------------- */
 let resetArmed = false;
 document.addEventListener('click', e => {
@@ -1593,6 +1669,7 @@ document.addEventListener('click', e => {
   else if (a === 'papel') viewPapel(t.dataset.id);
   else if (a === 'psend') papelSend();
   else if (a === 'guia') viewGuia();
+  else if (a === 'casa') casaMark(t.dataset.k);
   else if (a === 'nopen' || a === 'nans' || a === 'nop') newsAct(a, t);
   else if (a === 'exam') startExam();
   else if (a === 'examres') viewExamResults();
