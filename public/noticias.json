@@ -95,30 +95,6 @@
     "a": 2
    },
    "opina": "Si vieras una luz rara en el cielo, ¿qué harías para saber qué es?"
-  },
-  {
-   "cat": "ciencia",
-   "titulo": "Una nave llegó a Mercurio después de 8 años de viaje",
-   "texto": "La nave BepiColombo, de Europa y Japón, ya da vueltas alrededor de Mercurio, el planeta más cercano al Sol. Tardó más de ocho años en llegar porque tuvo que frenar muchísimo para no pasarse de largo. Ahora va a estudiar sus cráteres y su campo magnético.",
-   "dato": "En Mercurio un año dura solo 88 días de la Tierra. ¡Cumplirías años cada 3 meses!",
-   "fuente": "ESA y Universe Today",
-   "fecha": "diciembre 2026",
-   "img": {
-    "archivo": "Mercury_in_color_-_Prockter07_centered.jpg",
-    "autor": "NASA/Johns Hopkins APL/Carnegie Institution",
-    "licencia": "Dominio público",
-    "alt": "Foto de Mercurio en colores, lleno de cráteres"
-   },
-   "pregunta": {
-    "q": "¿Por qué tardó tanto en llegar la nave?",
-    "ops": [
-     "Porque se perdió.",
-     "Porque tuvo que frenar mucho para no pasarse.",
-     "Porque se descompuso."
-    ],
-    "a": 1
-   },
-   "opina": "Si un año durara 88 días, ¿qué tendría de bueno y qué tendría de malo?"
   }
  ]
 }
