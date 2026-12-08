@@ -9,10 +9,9 @@
    "fuente": "Cotuco vía Diario Tijuana y El Portavoz",
    "fecha": "noviembre 2026",
    "img": {
-    "archivo": "TJ_aerial.jpg",
-    "autor": "Jason Pratt",
-    "licencia": "CC BY 2.0",
-    "alt": "Tijuana vista desde un avión, con el mar al fondo"
+    "src": "assets/noticias/christmas-dreams.webp",
+    "autor": "Christmas Dreams Experience",
+    "alt": "Casitas de colores, un reloj gigante y un trenecito iluminados con miles de luces navideñas"
    },
    "pregunta": {
     "q": "¿Cuántas luces tiene la villa navideña?",
